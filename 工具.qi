@@ -502,23 +502,36 @@
     同步.解锁(工具注册锁);
     变量 参数错误: 字符串 = 验证参数(参数JSON, schema文本);
     如果 (字符串::字节长度(参数错误) > 0) { 返回 工具错误("invalid_arguments", 工具名, 参数错误); }
-    变量 实际参数: 字符串 = 前钩子(工具名, 参数JSON);
+    变量 实际参数: 字符串 = "";
+    尝试 {
+        实际参数 = 前钩子(工具名, 参数JSON);
+    } 捕获 异常 {
+        返回 工具错误("tool_panic", 工具名, 异常);
+    }
     如果 (是JSON对象(实际参数) == 0) {
         返回 工具错误("invalid_arguments", 工具名, "before hook must return a JSON object");
     }
     变量 输出: 字符串 = "";
-    如果 (来源 == 1) {
-        输出 = MCP调用工具(连接描述符, 工具名, 实际参数);
-    } 否则如果 (来源 == 2) {
-        返回 工具错误("controlled_dispatch_required", 工具名,
-            "controlled tools must be executed by Agent");
-    } 否则 {
-        输出 = 处理(实际参数);
+    尝试 {
+        如果 (来源 == 1) {
+            输出 = MCP调用工具(连接描述符, 工具名, 实际参数);
+        } 否则如果 (来源 == 2) {
+            返回 工具错误("controlled_dispatch_required", 工具名,
+                "controlled tools must be executed by Agent");
+        } 否则 {
+            输出 = 处理(实际参数);
+        }
+    } 捕获 异常 {
+        返回 工具错误("tool_panic", 工具名, 异常);
     }
     如果 (字符串::开始于(输出, "[harness]") == 1) {
         返回 工具错误("handler_error", 工具名, 输出);
     }
-    输出 = 后钩子(工具名, 输出);
+    尝试 {
+        输出 = 后钩子(工具名, 输出);
+    } 捕获 异常 {
+        返回 工具错误("tool_panic", 工具名, 异常);
+    }
     如果 (字符串::开始于(输出, "[harness]") == 1) {
         返回 工具错误("after_hook_error", 工具名, 输出);
     }

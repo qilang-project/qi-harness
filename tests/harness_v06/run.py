@@ -167,6 +167,32 @@ class MockLLMHandler(http.server.BaseHTTPRequestHandler):
             reply_text("ROUTER_BACKUP_OK")
             return
 
+        # 12. Split dynamic system prompt verification
+        if model == "dyn-sys-test":
+            sys_msgs = [m.get("content", "") for m in msgs if m.get("role") == "system"]
+            sys_text = "\n".join(sys_msgs)
+            if sys_text.startswith("STATIC_SYS_HEAD") and sys_text.endswith("DYNAMIC_SYS_TAIL"):
+                reply_text("DYN_SYS_SPLIT_OK")
+            else:
+                reply_text("BAD_SYS:" + sys_text)
+            return
+
+        # 13. Tool panic isolation
+        if model == "panic-tool-test":
+            tool_msgs = [m for m in msgs if m.get("role") == "tool"]
+            if not tool_msgs:
+                reply_tools([
+                    {"id": "p1", "type": "function", "function": {"name": "oob_tool", "arguments": "{}"}},
+                    {"id": "p2", "type": "function", "function": {"name": "throw_tool", "arguments": "{}"}},
+                ])
+            else:
+                joined = " || ".join(m.get("content", "") for m in tool_msgs)
+                if joined.count("tool_panic") == 2 and "intentional_boom" in joined:
+                    reply_text("PANIC_ISOLATED_OK")
+                else:
+                    reply_text("PANIC_UNEXPECTED:" + joined)
+            return
+
         reply_text("DEFAULT_OK")
 
 
