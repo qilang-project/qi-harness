@@ -191,6 +191,7 @@ run_suite "report isolation" tests/run-qi-test.sh tests/isolation/report_isolati
 run_suite "retrieval config isolation" \
     tests/run-qi-test.sh tests/isolation/retrieval_config_isolation_test.qi
 run_suite "M1 reliability" tests/m1_reliability/run.sh
+run_suite "Harness v0.6 runtime upgrades" python3 tests/harness_v06/run.py
 run_suite "Package reproducibility and path consumer" scripts/test-package.sh
 
 printf '\nQuality gate passed.\n'
