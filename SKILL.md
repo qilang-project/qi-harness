@@ -1,9 +1,9 @@
 ---
 name: qi-harness
-description: Build LLM agents in the Qi (奇语) programming language using the qi-harness framework — an observable / retryable / evaluable wrapper around the 标准库.大模型 LLM API. Covers one-shot chat, multimodal image questions (带图问), streaming, automatic tool-call dispatch loops (parallel tool_calls), graph control flow with checkpoints and human-in-the-loop resume, structured JSON output, real token usage and budget enforcement, multi-agent teams with handoff, vector memory and hybrid-retrieval RAG, an MCP client (stdio/HTTP), guardrails, evaluation suites, tracing (OTLP), and retry with backoff. Use when the user builds Qi LLM agents, chatbots, tool-using assistants, RAG pipelines, or multi-agent systems. Requires the qi-lang skill for base language syntax.
+description: Build production LLM agents in the Qi (奇语) programming language using qi-harness v0.6+ — observable, retryable, cancellable, panic-isolated, and evaluable agent framework. Supports OpenAI/Anthropic/Gemini native protocols, Anthropic dual-breakpoint prompt caching with split static/dynamic system prompts (`配置动态系统提示`/`配置时间感知`), hierarchical cancellation tokens (`设置取消令牌`/`标准库.取消`), tool crash isolation (`tool_panic`), production guardrails (`启用生产护栏`: micro-compaction, output spill-to-disk, stuck detection, graceful max-step summary), L1-L3 autonomy & approval audit, concurrent subagent fan-out, streaming cancel & in-flight steer, acceptance sensors, multi-model failover routing, graph checkpoints/HITL, vector/graph RAG, MCP client/server, and OTLP tracing. Requires the qi-lang skill for base syntax.
 metadata:
   author: qilang
-  version: "0.2"
+  version: "0.6"
 ---
 
 # qi-harness — Qi 语言 LLM Agent 框架
@@ -26,10 +26,14 @@ metadata:
 导入 Harness::{ 模型配置, 大模型, 配置系统提示, 配置超时, 开启会话, 关闭会话Harness };
 
 变量 配置: 模型配置 = 大模型("https://api.deepseek.com", 密钥, "deepseek-chat");
+// 原生协议快捷构建：Anthropic模型(端点, 密钥, 模型) 默认开启双断点提示缓存；Gemini模型(...) 走原生 generateContent
 配置 = 配置系统提示(配置, "你是简洁的中文助手。");
+配置 = 配置动态系统提示(配置, "当前任务上下文...");   // 与静态前缀分离，不破坏 Prompt Caching
+配置 = 配置时间感知(配置, "UTC+8");                  // 自动写入动态系统提示块
 配置 = 配置超时(配置, 60);
-// 可选：配置温度(配置, "0.7")、配置最大令牌(配置, 8192)  ← 8192 是默认值
+// 可选：配置温度(配置, "0.7")、配置最大令牌(配置, 8192)、配置提示缓存(配置, 1)、关闭推理(配置)
 变量 会话: 整数 = 开启会话(配置);   // >0 成功
+// 运行期也可动态更新：设置会话动态系统提示(会话, 新动态)、设置会话取消令牌(会话, 令牌)
 // 用完：关闭会话Harness(会话)  —— 注意是 关闭会话Harness，不是 关闭会话
 ```
 
@@ -59,8 +63,16 @@ metadata:
 关闭代理(代理值);
 ```
 
-当前流式实现会忽略块回调的整数返回值，返回 `0` 也不会取消流。`流式运行` 遇到同一批多个工具调用时
-固定按顺序串行执行，不使用非流式 `运行` 的并发批处理。
+`流式问` / `流式运行` 中，块回调返回 `0` 会立即中止流并保留已产出文本；`流式运行` 已对齐非流式 `运行`，支持并发工具批派发、上下文压缩、权限审批、输出溢出、卡死检测、运行中引导（`注入引导`）与取消令牌。
+
+### v0.6 生产级特性速查
+
+- **一键生产护栏**：`代理值 = 启用生产护栏(代理值)`（自动开启工具输出截断落盘 `配置工具输出上限`/`配置工具溢出目录`、卡死检测 `配置卡死检测`、超步数关工具总结 `配置超步数收尾` 与旧工具输出微压缩 `折叠旧工具输出`）。
+- **工具崩溃隔离**：`派发` 已用 `尝试/捕获` 包裹前钩子、处理器与后钩子；工具内发生下标越界、除零或 `抛出` 时不会崩溃宿主代理，自动返回 `{"error":"tool_panic",...}` 回喂模型自愈。
+- **结构化取消令牌**（`运行取消是否支持() == 1`）：`导入 Harness.运行配置::{创建运行取消令牌, 创建超时运行取消令牌, 创建子运行取消令牌, 触发运行取消, 运行是否已取消, 运行取消原因, 释放运行取消令牌, 配置运行取消令牌};` 配合 `设置取消令牌(代理值, 令牌)` 在 LLM 请求前、流式读取中、工具轮间隙实时中止运行并传播到子令牌。
+- **三态权限门与分级自治**：`设置自治等级(代理值, 1|2|3)`（L1 只读 / L2 需审批 / L3 全自动）、`标注工具风险(代理值, 名, 0|1|2)`（可直接配合语言注解 `工具风险(函数)`）、`设置审批回调`、`审批审计JSON()`。
+- **工具化并发子代理**：`注册子代理工具(主代理, "名", "描述", 子配置, 最大步数)`，主代理同轮调用多个子代理自动并发扇出。
+- **运行中引导（Steer）、验收门与多模型故障转移**：`注入引导(代理值, 新指令)`；`设置验收器(代理值, 回调, 最大轮次)`（内置 `验收非空`/`验收合法JSON`/`验收文件存在`/`验收含关键字`/`验收命令成功`）；`创建模型池()` + `添加候选模型` + `路由对话`。
 
 跨会话 token/成本预算可以附加到代理。成功的非流式请求会自动累计真实 usage，达到上限后
 下一次调用在请求 provider 前返回 `[harness] budget_exceeded`：
