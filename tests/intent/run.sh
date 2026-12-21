@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 意图 / 推理顺序 / 问答管线
 #
-#   意图与推理顺序_测.qi  纯组装，不需要模型也不需要 Graph
-#   问答管线_测.qi        要假模型 + qi-graph（模式从 Graph 来）；解析不到 Graph 就跳过，
+#   意图与推理顺序_测试.qi  纯组装，不需要模型也不需要 Graph
+#   问答管线_测试.qi        要假模型 + qi-graph（模式从 Graph 来）；解析不到 Graph 就跳过，
 #                         跟 tests/graph_memory/run.sh 一个道理 —— 除这两条外
 #                         qi-harness 一概不依赖 Graph，不该为它把主干卡红。
 # 注意 macOS bash 3.2：shell 变量名一律 ASCII。
@@ -30,26 +30,26 @@ FAKE_PID=""
 cleanup() {
     [ -n "$FAKE_PID" ] && kill "$FAKE_PID" 2>/dev/null
     rm -rf "$TMP"
-    rm -f /tmp/qi_harness_问答管线_测.kv
+    rm -f /tmp/qi_harness_问答管线_测试.kv
 }
 trap cleanup EXIT
 
 fail=0
 
 # ── 一、纯组装那条 ──
-if ! "$QI" compile tests/intent/意图与推理顺序_测.qi -o "$TMP/a" >"$TMP/log" 2>&1; then
-    echo "error: 意图与推理顺序_测 编译失败" >&2; sed 's/^/    /' "$TMP/log" >&2; exit 1
+if ! "$QI" compile tests/intent/意图与推理顺序_测试.qi -o "$TMP/a" >"$TMP/log" 2>&1; then
+    echo "error: 意图与推理顺序_测试 编译失败" >&2; sed 's/^/    /' "$TMP/log" >&2; exit 1
 fi
 "$TMP/a" || fail=1
 
 # ── 二、端到端那条（要 Graph）──
-if ! "$QI" compile tests/intent/问答管线_测.qi -o "$TMP/b" >"$TMP/log" 2>&1; then
+if ! "$QI" compile tests/intent/问答管线_测试.qi -o "$TMP/b" >"$TMP/log" 2>&1; then
     if grep -qE '无法找到导入模块: (Graph|KV)|注册中心依赖|尚未安装' "$TMP/log"; then
-        printf 'skip: 问答管线_测 需要 qi-graph(Graph)，当前解析不到 —— 跳过\n'
+        printf 'skip: 问答管线_测试 需要 qi-graph(Graph)，当前解析不到 —— 跳过\n'
         sed 's/^/    /' "$TMP/log"
         exit "$fail"
     fi
-    echo "error: 问答管线_测 编译失败" >&2; sed 's/^/    /' "$TMP/log" >&2; exit 1
+    echo "error: 问答管线_测试 编译失败" >&2; sed 's/^/    /' "$TMP/log" >&2; exit 1
 fi
 
 PORT_FILE="$TMP/port"

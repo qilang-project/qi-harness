@@ -13,10 +13,10 @@ qi-harness 内置 MCP（Model Context Protocol）客户端，可把外部 MCP se
 变量 描述符 = 连接MCP_stdio("npx", "[\"-y\",\"@playwright/mcp@latest\"]");
 //  → "mcpc|1"
 
-// 2) HTTP（Streamable HTTP）：连已在监听的 server
-//    server: npx -y @playwright/mcp@latest --port 43528
+// 2) HTTP / HTTPS（Streamable HTTP）：支持本地 HTTP 与远程 HTTPS，可带 Bearer / 自定义请求头
 变量 描述符2 = 连接MCP_http("http://localhost:43528/mcp");
-//  → "mcpc|2"
+变量 描述符3 = 连接MCP_http带令牌("https://mcp.example.com/mcp", 令牌);
+变量 描述符4 = 连接MCP_http带头("https://mcp.example.com/mcp", "{\"Authorization\":\"Bearer ...\",\"X-Tenant\":\"acme\"}");
 ```
 
 `连接*` 内部完成 `initialize` 握手 + `notifications/initialized`；失败返回空串 `""`。
@@ -25,10 +25,10 @@ qi-harness 内置 MCP（Model Context Protocol）客户端，可把外部 MCP se
 
 | 方法 | 作用 |
 |---|---|
-| `MCP列出工具(描述符)` | tools/list |
-| `MCP调用工具(描述符, 工具名, 参数JSON)` | tools/call |
-| `MCP列出资源(描述符)` / `MCP读取资源(描述符, URI)` | resources/list · resources/read |
-| `MCP列出提示(描述符)` / `MCP获取提示(描述符, 名字, 参数JSON)` | prompts/list · prompts/get |
+| `MCP列出工具(描述符)` | `tools/list`（自动跟进 `nextCursor` 合并多页） |
+| `MCP调用工具(描述符, 工具名, 参数JSON)` | `tools/call` |
+| `MCP列出资源(描述符)` / `MCP列出资源模板(描述符)` / `MCP读取资源(描述符, URI)` | `resources/list`（自动翻页）· `resources/templates/list`（自动翻页）· `resources/read` |
+| `MCP列出提示(描述符)` / `MCP获取提示(描述符, 名字, 参数JSON)` | `prompts/list`（自动翻页）· `prompts/get` |
 | `MCP补全(描述符, 参数JSON)` | completion/complete |
 | `关闭MCP(描述符)` | 关闭连接 |
 
@@ -51,12 +51,12 @@ qi-harness 内置 MCP（Model Context Protocol）客户端，可把外部 MCP se
 
 | 函数 | 注册的工具（对模型暴露 ASCII 名） | 派发到 |
 |---|---|---|
-| `装备MCP资源(代理值, 描述符)` | `mcp_list_resources {}` / `mcp_read_resource {uri}` | resources/list · resources/read，返回 result JSON |
+| `装备MCP资源(代理值, 描述符)` | `mcp_list_resources {}` / `mcp_list_resource_templates {}` / `mcp_read_resource {uri}` | `resources/list` · `resources/templates/list` · `resources/read`，返回 result JSON |
 | `装备MCP提示(代理值, 描述符)` | 每个 prompt 一个 `prompt_<name>`；参数 = prompts/list 声明的 arguments（全字符串，required 照搬） | prompts/get，`messages[]` 拼成 `role: 文本`（content 对象/数组都认） |
 
 - 只透传 prompt 声明过的参数，注入的内部键不外泄；prompt 名做 ASCII 安全化（`[A-Za-z0-9_-]` 以外换 `_`，最长 48）。
 - 多台 server：同一描述符复用同一槽位；工具名撞了加 `_2` / `_3` 后缀（`装备MCP` 本身对撞名是「后注册覆盖」，这里的名字是我们起的，能避就避）。槽位上限 16 个连接。
-- 离线断言：`tests/mcp_equip/MCP装备_测.qi`（对着 `tests/mcp_equip/fake_mcp_server.py` 跑）。
+- 离线断言：`tests/mcp_equip/MCP装备_测试.qi`（对着 `tests/mcp_equip/fake_mcp_server.py` 跑）。
 
 ## 入站能力（Server → Client，双向，仅 stdio）
 
@@ -130,7 +130,7 @@ Rust 核心在 stdio 连接上启动后台 reader，使客户端既能发请求�
 - 用 `标准库.网络` 裸 TCP 实现，**不依赖 qi-web**；每条连接一个 goroutine，支持 keep-alive（本仓 `连接MCP_http` 就靠一条长连接连发）。
 - 单请求上限 4MB；请求 id 整数/字符串原样回。
 - 没走 Rust 的 `qi_mcp_serve_http`：它把每个响应都包成 SSE、不校验会话、DELETE 回 405，与 2025-03-26 的会话语义不符。
-- 往返示例 `examples/MCP服务HTTP_往返测.qi`（同进程 goroutine 起 server + `连接MCP_http` 连），协议断言 `tests/mcp_transport/MCP服务HTTP_测.qi`（含裸 TCP 核对 202/400/404/405/DELETE）。
+- 往返示例 `examples/MCP服务HTTP_往返测.qi`（同进程 goroutine 起 server + `连接MCP_http` 连），协议断言 `tests/mcp_transport/MCP服务HTTP_测试.qi`（含裸 TCP 核对 202/400/404/405/DELETE）。
 
 ## 服务端（标准库.MCP服务器）
 
@@ -150,7 +150,10 @@ HTTP（Streamable HTTP）传输适合背靠背/简单调用场景，但有一个
 > Playwright MCP 等工具的 HTTP 模式会把 MCP 会话绑定到 TCP 连接。在**有多秒 LLM 间隙的 agent 循环**中，连接可能在服务器空闲超时后断开，导致下一次调用丢失会话。
 > **agent 循环请优先使用 stdio 传输**；HTTP 适合无间隙的后台批量/简单调用。
 
-其他限制：HTTP host 必须为 `localhost`（`127.0.0.1` 返回 403）。
+其他说明：
+- 客户端现原生支持 `http://` 与 `https://`（纯 Rust `rustls` + 内置根证书，支持 `QI_TLS_CA_FILE` 自签 CA），请求自动携带 `MCP-Protocol-Version: 2025-06-18` 与自定义请求头。
+- `initialize` 客户端 `capabilities` 已完整声明 `sampling`、`elicitation` 与 `roots`。
+- 本地 Playwright MCP HTTP 模式仍要求 host 为 `localhost`（`127.0.0.1` 返回 403）。
 
 ## 已验证一致性（Conformance）
 

@@ -87,41 +87,41 @@ rm -f /tmp/长时程测.db /tmp/长时程推进测.db /tmp/图记忆背景测.db
       /tmp/图接线测.db /tmp/图接线测.kv /tmp/图接线提示.txt /tmp/步数上限测.db /tmp/验收测.db /tmp/并发写图测.kv /tmp/预算续跑测.db
 
 echo "── 两步协议假模型 ──"
-E=$(start_fake "$HERE/longrun/听话的假模型.py") && run_one tests/longrun/推进_测.qi "$E"
+E=$(start_fake "$HERE/longrun/听话的假模型.py") && run_one tests/longrun/推进_测试.qi "$E"
 stop_fake
 
 echo "── 图闭环假模型（会调 记事实，并把收到的提示存档） ──"
 PROMPT_DUMP=/tmp/图接线提示.txt
 export PROMPT_DUMP
 E=$(start_fake "$HERE/longrun/图循环假模型.py" --dump-prompts "$PROMPT_DUMP") \
-    && run_one tests/longrun/图接线_测.qi "$E"
+    && run_one tests/longrun/图接线_测试.qi "$E"
 stop_fake
 unset PROMPT_DUMP
 
 echo "── 数步假模型（每段最多步 到底生不生效） ──"
-E=$(start_fake "$HERE/longrun/数步假模型.py") && run_one tests/longrun/步数上限_测.qi "$E"
+E=$(start_fake "$HERE/longrun/数步假模型.py") && run_one tests/longrun/步数上限_测试.qi "$E"
 stop_fake
 
 echo "── 老报完成的假模型（里程碑验收闸） ──"
-E=$(start_fake "$HERE/longrun/老报完成的假模型.py") && run_one tests/longrun/验收_测.qi "$E"
+E=$(start_fake "$HERE/longrun/老报完成的假模型.py") && run_one tests/longrun/验收_测试.qi "$E"
 stop_fake
 
 echo "── 通用假模型 ──"
 E=$(start_fake "$HERE/service_persistence/fake_openai.py") || { echo "假模型起不来" >&2; exit 1; }
-run_one tests/longrun/长时程_测.qi "$E"
-run_one tests/longrun/预算续跑_测.qi "$E"
-run_one tests/context/自动路径_测.qi "$E"
+run_one tests/longrun/长时程_测试.qi "$E"
+run_one tests/longrun/预算续跑_测试.qi "$E"
+run_one tests/context/自动路径_测试.qi "$E"
 stop_fake
 
 echo "── 不需要模型 ──"
-for f in $(cd "$HERE/.." && find tests -name '*_测.qi' | sort); do
+for f in $(cd "$HERE/.." && find tests -name '*_测试.qi' | sort); do
     case "$f" in
-        */推进_测.qi | */长时程_测.qi | */自动路径_测.qi | */图接线_测.qi \
-            | */步数上限_测.qi | */验收_测.qi | */预算续跑_测.qi \
-            | */意图与推理顺序_测.qi | */问答管线_测.qi) continue ;;
-        # 这两个要真 LLM 端点：端到端_测 的断言里要 provider 返回的真实 token，
-        # 观测台_测 要能真的发出请求。没凭据时它们不该算数。
-        */端到端_测.qi | */观测台_测.qi) continue ;;
+        */推进_测试.qi | */长时程_测试.qi | */自动路径_测试.qi | */图接线_测试.qi \
+            | */步数上限_测试.qi | */验收_测试.qi | */预算续跑_测试.qi \
+            | */意图与推理顺序_测试.qi | */问答管线_测试.qi) continue ;;
+        # 这两个要真 LLM 端点：端到端_测试 的断言里要 provider 返回的真实 token，
+        # 观测台_测试 要能真的发出请求。没凭据时它们不该算数。
+        */端到端_测试.qi | */观测台_测试.qi) continue ;;
     esac
     run_one "$f" ""
 done

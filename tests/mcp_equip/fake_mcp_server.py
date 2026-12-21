@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Minimal stdio MCP server used by MCP装备_测.qi: tools + resources + prompts with arguments.
+"""Minimal stdio MCP server used by MCP装备_测试.qi: tools + resources + prompts with arguments.
 
 Line-delimited JSON-RPC 2.0. No external dependencies.
 """

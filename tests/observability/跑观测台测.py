@@ -137,13 +137,13 @@ def main() -> int:
             env["QI_OBS_DONE_FILE"] = str(done_file)
 
             app = subprocess.Popen(
-                [QI, "run", str(HERE / "观测台_测.qi")],
+                [QI, "run", str(HERE / "观测台_测试.qi")],
                 cwd=CWD, env=env, text=True,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             )
 
             # 等 agent 跑完。qi 的 stdout 是全缓冲的，READY 那行读不到，
-            # 所以 观测台_测.qi 在 运行() 返回之后写 done_file，这儿等它。
+            # 所以 观测台_测试.qi 在 运行() 返回之后写 done_file，这儿等它。
             #
             # 别拿页面当就绪信号 —— 看板左栏**连在跑的运行也列**（live=1），
             # 代理名在 agent 刚开始那一刻就已经在 HTML 里了。按「页面上出现代理名」
@@ -263,7 +263,7 @@ def main() -> int:
         finally:
             # 被 terminate 的 qi 进程来不及自清，会在源码旁边留下编译产物。
             # 交给 .gitignore 只是安全网，这儿主动扫掉。
-            for junk in ("观测台_测", "观测台_测.o"):
+            for junk in ("观测台_测试", "观测台_测试.o"):
                 (HERE / junk).unlink(missing_ok=True)
             for proc in (app, fixture):
                 if proc is None:

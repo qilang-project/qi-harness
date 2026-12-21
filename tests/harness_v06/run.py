@@ -193,6 +193,86 @@ class MockLLMHandler(http.server.BaseHTTPRequestHandler):
                     reply_text("PANIC_UNEXPECTED:" + joined)
             return
 
+        # 16. Read-only tool memoization & invalidation on write
+        if model == "ro-cache-test":
+            tool_msgs = [m for m in msgs if m.get("role") == "tool"]
+            n = len(tool_msgs)
+            if n == 0:
+                reply_tools([{"id": "r1", "type": "function", "function": {"name": "ro_lookup", "arguments": "{\"k\":\"北京\"}"}}])
+            elif n == 1:
+                reply_tools([{"id": "r2", "type": "function", "function": {"name": "ro_lookup", "arguments": "{\"k\":\"北京\"}"}}])
+            elif n == 2:
+                reply_tools([{"id": "w1", "type": "function", "function": {"name": "rw_update", "arguments": "{\"k\":\"北京\"}"}}])
+            elif n == 3:
+                reply_tools([{"id": "r3", "type": "function", "function": {"name": "ro_lookup", "arguments": "{\"k\":\"北京\"}"}}])
+            else:
+                vals = "|".join(m.get("content", "") for m in tool_msgs)
+                reply_text("RO_CACHE_SEQ:" + vals)
+            return
+
+        # 17. Streaming lifecycle parity (SSE tool call -> final SSE text)
+        if model == "stream-lifecycle-test" and stream:
+            tool_msgs = [m for m in msgs if m.get("role") == "tool"]
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            if not tool_msgs:
+                ev1 = {"choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "id": "sl1", "type": "function", "function": {"name": "ping", "arguments": "{\"a\":1}"}}]}}]}
+                self.wfile.write(f"data: {json.dumps(ev1)}\n\n".encode("utf-8"))
+                self.wfile.write(b"data: [DONE]\n\n")
+            else:
+                for tok in ("STREAM_", "LIFECYCLE_", "OK"):
+                    ev = {"choices": [{"index": 0, "delta": {"content": tok}}]}
+                    self.wfile.write(f"data: {json.dumps(ev)}\n\n".encode("utf-8"))
+                self.wfile.write(b"data: [DONE]\n\n")
+            self.wfile.flush()
+            return
+
+        # 18. Prompt caching usage + hit rate propagation (OpenAI prompt_tokens_details.cached_tokens)
+        if model == "cache-metrics-test":
+            self._send_json(200, {
+                "id": "chatcmpl-cache",
+                "object": "chat.completion",
+                "choices": [{"index": 0, "message": {"role": "assistant", "content": "CACHE_METRICS_OK"}, "finish_reason": "stop"}],
+                "usage": {
+                    "prompt_tokens": 1000,
+                    "completion_tokens": 50,
+                    "total_tokens": 1050,
+                    "prompt_tokens_details": {"cached_tokens": 800},
+                },
+            })
+            return
+
+        # 19. Tool hot-swap (clear old tool -> register annotated tool)
+        if model == "tool-swap-test":
+            tool_names = [t.get("function", {}).get("name", "") for t in tools]
+            tool_msgs = [m for m in msgs if m.get("role") == "tool"]
+            if "old_tool" in tool_names:
+                reply_text("FAIL_STALE_OLD_TOOL:" + ",".join(tool_names))
+            elif "ann_order" in tool_names and not tool_msgs:
+                reply_tools([{"id": "ann1", "type": "function", "function": {"name": "ann_order", "arguments": "{\"订单号\":\"ORD-9\"}"}}])
+            elif tool_msgs:
+                reply_text("SWAP_AND_APPROVAL:" + tool_msgs[-1].get("content", ""))
+            else:
+                reply_text("TOOLS_SEEN:" + ",".join(tool_names))
+            return
+
+        # 20. Multi-candidate sampling (n=3) for majority vote + pass@k eval
+        if model == "multi-choice-test":
+            n = int(req.get("n", 1))
+            candidates = ["wrong_answer", "42", "42"][:max(1, n)]
+            choices = [
+                {"index": i, "message": {"role": "assistant", "content": c}, "finish_reason": "stop"}
+                for i, c in enumerate(candidates)
+            ]
+            self._send_json(200, {
+                "id": "chatcmpl-multi",
+                "object": "chat.completion",
+                "choices": choices,
+                "usage": {"prompt_tokens": 20, "completion_tokens": 15, "total_tokens": 35},
+            })
+            return
+
         reply_text("DEFAULT_OK")
 
 

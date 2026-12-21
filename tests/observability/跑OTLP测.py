@@ -93,7 +93,7 @@ def main() -> int:
             if RUNTIME:
                 env["QI_RUNTIME_LIB"] = RUNTIME
             run = subprocess.run(
-                [QI, "run", str(HERE / "OTLP导出_测.qi")],
+                [QI, "run", str(HERE / "OTLP导出_测试.qi")],
                 cwd=CWD, env=env, text=True,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120,
             )
