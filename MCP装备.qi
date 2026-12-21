@@ -24,7 +24,7 @@
 导入 标准库.输入输出 作为 IO;
 导入 Harness.工具::{工具, 设置工具钩子, 查找索引, 工具错误};
 导入 Harness.代理::{代理, 添加工具, 装备MCP};
-导入 Harness.MCP客户端::{MCP列出资源, MCP读取资源, MCP列出提示, MCP获取提示};
+导入 Harness.MCP客户端::{MCP列出资源, MCP列出资源模板, MCP读取资源, MCP列出提示, MCP获取提示};
 导入 Harness.追踪::{错误事件, 完成事件};
 
 变量 MCP槽位上限值: 整数 = 16;
@@ -246,6 +246,15 @@
     返回 取结果或错误(MCP列出资源(列表库::获取字符串(MCP槽位描述符表, 槽位)), "mcp_list_resources");
 }
 
+函数 工具_MCP列出资源模板(参数JSON: 字符串) : 字符串 {
+    变量 对象: 整数 = J.解码(参数JSON);
+    如果 (对象 <= 0) { 返回 工具错误("invalid_arguments", "mcp_list_resource_templates", "arguments must be a JSON object"); }
+    变量 槽位: 整数 = J.获取整数(对象, "__harness_MCP槽位");
+    J.删除(对象);
+    如果 (MCP槽位有效(槽位) == 0) { 返回 工具错误("mcp_unbound", "mcp_list_resource_templates", "MCP 连接绑定无效"); }
+    返回 取结果或错误(MCP列出资源模板(列表库::获取字符串(MCP槽位描述符表, 槽位)), "mcp_list_resource_templates");
+}
+
 函数 工具_MCP读取资源(参数JSON: 字符串) : 字符串 {
     变量 对象: 整数 = J.解码(参数JSON);
     如果 (对象 <= 0) { 返回 工具错误("invalid_arguments", "mcp_read_resource", "arguments must be a JSON object"); }
@@ -295,8 +304,9 @@
 
 // ——— 公开 API ———
 
-// 注册两个工具：mcp_list_resources（无参）/ mcp_read_resource（{uri}），派发到
-// resources/list / resources/read。多台 server 时后来者的工具名带 _2、_3 后缀。
+// 注册三个工具：mcp_list_resources / mcp_list_resource_templates / mcp_read_resource（{uri}），
+// 派发到 resources/list / resources/templates/list / resources/read。
+// 多台 server 时后来者的工具名带 _2、_3 后缀。
 公开 函数 装备MCP资源(代理值: 代理, 连接描述符: 字符串) : 代理 {
     变量 槽位: 整数 = 取MCP槽位(连接描述符);
     如果 (槽位 < 0) {
@@ -304,6 +314,7 @@
         返回 代理值;
     }
     变量 列名: 字符串 = 唯一工具名(代理值, "mcp_list_resources");
+    变量 模板名: 字符串 = 唯一工具名(代理值, "mcp_list_resource_templates");
     变量 读名: 字符串 = 唯一工具名(代理值, "mcp_read_resource");
     变量 来源: 字符串 = "";
     如果 (字符串::等于(列名, "mcp_list_resources") == 0) { 来源 = "（连接 " + 整数转字符串(槽位 + 1) + "）"; }
@@ -314,14 +325,21 @@
         处理: 工具_MCP列出资源,
     });
     代理值 = 添加工具(代理值, 新建 工具 {
+        名字: 模板名,
+        描述: "列出 MCP server" + 来源 + " 暴露的参数化资源 URI 模板（uriTemplate / name / description / mimeType）。",
+        参数schema: "{\"type\":\"object\",\"properties\":{}}",
+        处理: 工具_MCP列出资源模板,
+    });
+    代理值 = 添加工具(代理值, 新建 工具 {
         名字: 读名,
         描述: "按 uri 读取 MCP server" + 来源 + " 的一个资源，返回 contents（文本或 base64 blob）。",
-        参数schema: "{\"type\":\"object\",\"properties\":{\"uri\":{\"type\":\"string\",\"description\":\"资源 uri，来自 " + 列名 + " 的结果\"}},\"required\":[\"uri\"]}",
+        参数schema: "{\"type\":\"object\",\"properties\":{\"uri\":{\"type\":\"string\",\"description\":\"资源 uri，来自 " + 列名 + " 或 " + 模板名 + " 的结果\"}},\"required\":[\"uri\"]}",
         处理: 工具_MCP读取资源,
     });
     代理值 = 绑定MCP槽位(代理值, 列名, 槽位);
+    代理值 = 绑定MCP槽位(代理值, 模板名, 槽位);
     代理值 = 绑定MCP槽位(代理值, 读名, 槽位);
-    完成事件(代理值.名字, "装备 MCP 资源工具：" + 列名 + ", " + 读名);
+    完成事件(代理值.名字, "装备 MCP 资源工具：" + 列名 + ", " + 模板名 + ", " + 读名);
     返回 代理值;
 }
 

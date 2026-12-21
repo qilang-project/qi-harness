@@ -1,0 +1,99 @@
+// 技能规范补齐测试：覆盖 agentskills.io 4 项缺口修复
+//   1. license / compatibility / metadata 嵌套块解析与查询
+//   2. allowed-tools YAML 多行列表 + 校验技能规范（kebab-case / 目录名一致）
+//   3. 槽位扩容到 16 + 关闭代理 自动回收槽位（20 轮开合不耗尽）
+//   4. 嵌套目录递归发现（最多 3 层）+ 跳过技能内部 scripts/
+包 主程序
+
+导入 标准库.字符串
+导入 标准库.输入输出 作为 IO
+导入 标准库.操作系统 作为 系统
+导入 标准库.大模型 作为 底层模型
+导入 Harness::{
+    技能, 解析技能, 技能许可证, 技能兼容性, 技能元数据JSON, 校验技能规范,
+    代理, 创建代理, 关闭代理, 装备技能库, 技能库清单, 技能库元数据JSON, 释放技能库
+}
+
+变量 过: 整数 = 0
+变量 挂: 整数 = 0
+
+函数 断言(条件: 整数, 名: 字符串) {
+    如果 (条件 == 1) {
+        过 = 过 + 1
+        IO.打印行("PASS " + 名)
+    } 否则 {
+        挂 = 挂 + 1
+        IO.打印行("FAIL " + 名)
+    }
+}
+
+函数 入口() {
+    // ── 1. 可选 frontmatter 字段 + YAML 列表 allowed-tools ────────
+    变量 文档: 字符串 = "---\n"
+        + "name: pdf-reader\n"
+        + "description: Extract text and tables from PDF documents.\n"
+        + "license: MIT\n"
+        + "compatibility: Requires python3 and poppler\n"
+        + "allowed-tools:\n"
+        + "  - Read\n"
+        + "  - Bash(python3:*)\n"
+        + "metadata:\n"
+        + "  author: qilang-team\n"
+        + "  version: \"1.2.0\"\n"
+        + "---\n"
+        + "# PDF Reader\nUse scripts/extract.py to parse files.\n"
+
+    变量 s: 技能 = 解析技能(文档)
+    断言(字符串::等于(s.名称, "pdf-reader"), "解析 name 成功")
+    断言(字符串::等于(s.允许工具, "Read,Bash(python3:*)"), "YAML 多行列表 allowed-tools 剥离短横线并规整")
+    断言(字符串::等于(技能许可证(s), "MIT"), "解析 frontmatter license")
+    断言(字符串::等于(技能兼容性(s), "Requires python3 and poppler"), "解析 frontmatter compatibility")
+    变量 元JSON: 字符串 = 技能元数据JSON(s)
+    断言(字符串::包含(元JSON, "\"author\":\"qilang-team\"") && 字符串::包含(元JSON, "\"version\":\"1.2.0\""),
+        "解析 metadata 嵌套映射为 JSON")
+
+    // ── 2. 严格 agentskills.io 规范校验 ──────────────────────────
+    断言(字符串::字节长度(校验技能规范(s, "pdf-reader")) == 0, "合规技能通过严格校验")
+    断言(字符串::包含(校验技能规范(s, "wrong-dir"), "不一致"), "name 与目录名不一致被检出")
+
+    变量 坏名技能: 技能 = 新建 技能 { 名称: "Bad--Name", 描述: "desc", 正文: "body", 允许工具: "" }
+    断言(字符串::字节长度(校验技能规范(坏名技能, "")) > 0, "大写与连续连字符被规范校验拦截")
+
+    // ── 3. 嵌套目录递归发现 + 技能库元数据查询 ───────────────────
+    变量 根: 字符串 = "/tmp/qi_skill_nested_test"
+    IO.创建目录(根)
+    IO.创建目录(根 + "/bundle-a")
+    IO.创建目录(根 + "/bundle-a/pdf-reader")
+    IO.创建目录(根 + "/bundle-a/pdf-reader/scripts")
+    IO.写入文件(根 + "/bundle-a/pdf-reader/SKILL.md", 文档)
+    IO.写入文件(根 + "/bundle-a/pdf-reader/scripts/extract.py", "print('ok')\n")
+
+    变量 会话0: 整数 = 底层模型.创建会话("http://127.0.0.1:1/v1", "k", "m")
+    如果 (会话0 > 0) {
+        变量 代理0: 代理 = 装备技能库(创建代理("嵌套测", 会话0), 根)
+        变量 清单: 字符串 = 技能库清单(代理0)
+        断言(字符串::包含(清单, "pdf-reader"), "递归发现嵌套子目录 bundle-a/pdf-reader/SKILL.md")
+        变量 库元: 字符串 = 技能库元数据JSON(代理0, "pdf-reader")
+        断言(字符串::包含(库元, "\"license\":\"MIT\"") && 字符串::包含(库元, "qilang-team"),
+            "技能库元数据JSON 包含 license 与 metadata")
+        关闭代理(代理0)
+    }
+
+    // ── 4. 槽位回收：连续创建/装备/关闭 20 次（超过 16 槽上限）───
+    变量 轮: 整数 = 0
+    变量 全部成功: 整数 = 1
+    当 (轮 < 20) {
+        变量 h: 整数 = 底层模型.创建会话("http://127.0.0.1:1/v1", "k", "m")
+        如果 (h > 0) {
+            变量 p: 代理 = 装备技能库(创建代理("循环测", h), 根)
+            如果 (字符串::包含(技能库清单(p), "pdf-reader") == 0) {
+                全部成功 = 0
+            }
+            关闭代理(p)
+        }
+        轮 = 轮 + 1
+    }
+    断言(全部成功 == 1, "连续 20 轮装备并关闭代理自动回收技能槽位不耗尽")
+
+    IO.打印行("通过 " + 整数转字符串(过) + "，失败 " + 整数转字符串(挂))
+}

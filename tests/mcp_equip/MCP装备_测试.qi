@@ -1,6 +1,6 @@
 // MCP 资源 / 提示进代理：装备MCP资源 / 装备MCP提示 / 装备MCP全部
 // 对着 tests/mcp_equip/fake_mcp_server.py（stdio）跑，离线，不打模型。
-// 跑：tests/run-qi-test.sh tests/mcp_equip/MCP装备_测.qi
+// 跑：tests/run-qi-test.sh tests/mcp_equip/MCP装备_测试.qi
 包 主程序;
 
 导入 标准库.输入输出 作为 IO;

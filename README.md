@@ -15,7 +15,8 @@ qi-harness/
 ├── 模型.qi             # provider 抽象（OpenAI/Anthropic/DeepSeek/Moonshot/智谱/本地）+ 配置 builder
 ├── 对话.qi             # 助手消息 + 工具调用解析
 ├── 工具.qi             # Tool 定义 + 注册表 + 派发
-├── 代理.qi             # Agent loop（核心）— 自动 tool_call dispatch
+├── 代理.qi             # Agent loop（核心）— 自动 tool_call dispatch、只读缓存、生产护栏
+├── 链式.qi             # 模型配置 / 代理 的流式 Builder 接收器转发层（与自由函数等价）
 ├── 追踪.qi             # event log（JSON 行，可挂 sink）+ OTLP 编码
 ├── 跨度.qi             # 从生命周期事件流还原调用树（主循环零改动）
 ├── 观测指标.qi         # Prometheus 指标（复用 qi-web 注册表；依赖 qi-web）
@@ -48,25 +49,27 @@ qi-harness/
     工具
 };
 
-// 1. 一行配置 — 任何 OpenAI 兼容 API
-变量 配置 = 大模型("https://api.deepseek.com", 密钥, "deepseek-chat");
-配置 = 配置系统提示(配置, "你是助手。");
-配置 = 配置超时(配置, 60);  // 默认 60 秒，实际传入 runtime 的 timeout_secs
+// 1. 链式 Builder 配置（自由函数风格同样保留，两者完全等价）
+变量 会话: 整数 = 大模型("https://api.deepseek.com", 密钥, "deepseek-chat")
+    .系统提示("你是助手。")
+    .时间感知("UTC+8")
+    .超时(60)
+    .开启会话();
 
-// 2. 开会话 + 创建 agent
-变量 会话: 整数 = 开启会话(配置);
-变量 代理值: 代理 = 创建代理("我的助手", 会话);
+// 2. 创建 agent + 护栏 + 只读工具缓存 + 注册工具
+变量 代理值: 代理 = 创建代理("我的助手", 会话)
+    .最大步数设(15)
+    .启用生产护栏()
+    .启用只读缓存()
+    .添加工具(新建 工具 {
+        名字: "查天气",
+        描述: "查指定城市天气",
+        参数schema: "{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}}}",
+        处理: 我的天气函数,
+    });
 
-// 3. 注册工具（可选）
-代理值 = 添加工具(代理值, 新建 工具 {
-    名字: "查天气",
-    描述: "查指定城市天气",
-    参数schema: "{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}}}",
-    处理: 我的天气函数,
-});
-
-// 4. 跑 — 自动 tool dispatch loop（支持并行 tool_calls）+ trace
-变量 回复 = 运行(代理值, "东京天气怎样？");
+// 3. 跑 — 自动 tool dispatch loop（支持并行 tool_calls + 只读去重缓存）+ trace
+变量 回复 = 代理值.运行("东京天气怎样？");
 
 // 或：一次性问答 / 带图问答 / 流式输出
 变量 简短 = 简单问(代理值, "用一句话介绍 qi");
@@ -87,10 +90,10 @@ qi-harness/
 
 ### 1. 可观测 —— lifecycle 总线 + opt-in adapters
 
-非流式 `运行`、`简单问` 和结构化输出会发 canonical lifecycle v1。总线在进程内同步交付，
-按注册顺序调用 `函数(事件JSON):整数` 订阅者；`隔离失败` 只能隔离回调返回 `0`，不能捕获 panic。
-当前 Agent 事件包括 `agent_start/end`、`turn_start/end`、`llm_start/end` 和 `tool_start/end`。
-流式、retry、budget、context 和 checkpoint 的完整 lifecycle 事件尚未接入。
+非流式 `运行`、`简单问`、结构化输出以及 `流式运行` 均会发 canonical lifecycle v1。总线在进程内同步交付，
+按注册顺序调用 `函数(事件JSON):整数` 订阅者；`隔离失败` 只能隔离回调返回 `0`。
+当前 Agent 事件包括 `agent_start/end`、`turn_start/end`、`llm_start/end`、`tool_start/end`、`retry`、
+`stuck_detected`、`cancelled` 等；预算与上下文微压缩亦会输出对应事件。
 
 ```qi
 导入 Harness.事件::{清空生命周期订阅者};
@@ -145,9 +148,7 @@ trace/report adapters 需要显式安装，避免与 Agent 仍保留的 legacy t
 
 ## 工具执行管道
 
-`派发` 当前执行：查找工具 → 参数必须为 JSON 对象 → before hook → 本地处理器或 MCP →
-after hook → 回写。它尚未执行完整 JSON Schema 关键字校验；未知工具、无效对象和 `[harness]`
-处理器/hook 错误会转换为结构化工具错误字符串，但框架不能捕获 handler 或 hook panic。
+`派发` 与受控工具管线当前执行：查找工具 → UTF-8 安全的 JSON Schema 校验（`type` / `required` / `properties` / `enum` / `items` / `additionalProperties`）→ before hook → 本地处理器（`尝试/捕获` 崩溃隔离）或 MCP → after hook → 回写。未知工具、参数不合 Schema、权限拒绝、工具 panic（`tool_panic`）和 `[harness]` 错误均会转换为结构化错误回喂模型自愈。开启 `配置只读工具缓存(代理值, 1)`（或链式 `.启用只读缓存()`）后，风险为 0 的只读工具同参调用自动命中缓存并记录 `tool_cache_hit`，一旦执行风险 > 0 的写工具自动失效防脏读。
 
 ```qi
 导入 Harness.工具::{设置执行模式, 设置工具钩子};
@@ -397,31 +398,41 @@ JSON Schema 验证，也没有结构化纠正循环**。provider 不支持 stric
 
 ## 成本 / 真实 token 用量
 
-`运行`/`简单问` 结束会打一条 `usage` trace 事件，token 数是 **provider 返回的真值**
-（读 runtime 的 `大模型.用量(会话)`，不再是手填假值）：
+`运行`/`简单问`/`流式运行`/`多候选问` 结束会打 `usage` 与 `prompt_cache`（有缓存读写时）事件，
+token 与缓存命中率均为 **provider 返回的真值**（读 runtime 的 `大模型.用量` / `大模型.缓存用量` / `大模型.上次缓存命中率`）：
 
 ```qi
-导入 标准库.大模型 作为 底层模型;
-简单问(代理值, "介绍北京");
-打印行(底层模型.用量(会话));   // {"prompt":15,"completion":248,"total":263}
+代理值.简单问("介绍北京");
+打印行(代理值.缓存用量());     // {"read":800,"write":0,"read_total":800,"write_total":0}
+打印行(代理值.缓存命中率());   // 80（百分比整数）
 ```
 
-## 预算强制（token / 成本硬上限）
+## 预算强制（token / 成本硬上限 + 缓存统计 + 流式联动）
 
 `大模型.用量` 能捕获真实 token，但"捕获 ≠ 管控"。`预算` 给一个账本：累加每次调用的真实
-token、设上限、达到上限即停止下一次调用——防 agent 循环跑飞烧钱。预算附加到代理后，
-每次成功的非流式 provider 请求（包括工具续调）都会自动记入；流式调用暂不自动记账。
+token 与 Prompt Caching 读写令牌、设上限、达到上限即停止下一次调用——防 agent 循环跑飞烧钱。
+预算附加到代理后，自动同步到底层 `大模型.设置预算`，同时覆盖非流式、`流式问`、`流式运行` 与 `多候选问`：
 
 ```qi
 导入 Harness::{附加预算};
-导入 Harness.预算::{创建预算, 超预算, 预算报告};
-变量 预算 = 创建预算(100000, 0);        // 令牌上限 10 万，成本上限 0=不限
-代理值 = 附加预算(代理值, 预算);          // 后续简单问/运行/结构化输出自动累计
-变量 回复 = 运行(代理值, "完成任务");
+导入 Harness.预算::{创建预算, 超预算, 已用缓存读令牌, 预算缓存命中率, 预算报告};
+变量 预算 = 创建预算(100000, 0);          // 令牌上限 10 万，成本上限 0=不限
+代理值 = 代理值.附加预算(预算);            // 非流式与流式路径均受硬上限保护
+变量 回复 = 代理值.运行("完成任务");
 如果 (超预算(预算) == 1) { 打印行("预算已达到上限"); }
-打印行(预算报告(预算));                  // 预算[令牌 196/100000 成本(分) 0]
+打印行(预算报告(预算));                    // 预算[令牌 1050/100000 成本(分) 0 缓存(读 800/写 0/命中 80%)]
 ```
-演示：`qi run examples/预算_测.qi`（离线）；handoff 示例里跨 3 会话累加真实 token。
+演示：`qi run examples/预算_测试.qi`（离线）；handoff 示例里跨 3 会话累加真实 token。
+
+## 工具热切换、注解工具与多候选采样（pass@k / 自洽投票）
+
+- **热切换工具集**：`代理值 = 代理值.清空工具()` 同步清空本地注册表与底层会话工具（保留代理身份与护栏绑定），可随时注册新一批工具。
+- **注解工具一站式注册**：配合语言级 `@工具` / `@描述` / `@只读` / `@需审批` / `@禁止` 与 `工具描述`/`工具模式`/`工具风险`，一行完成注册、风险标注与写工具串行门控：
+  ```qi
+  代理值 = 代理值.添加注解工具("查订单", 工具描述(查订单), 工具模式(查订单), 工具风险(查订单), 查订单处理);
+  // 或快捷：代理值.添加只读工具(...) / 代理值.添加写工具(...)
+  ```
+- **多候选采样与评估**：`代理值.多候选问(提示, 3)` 单次采样 3 个候选 JSON 数组；`代理值.自洽投票问(提示, 3)` 按多数票选优；`评估.运行套件PassAtK(套件, 代理值, 裁判会话, 3)` 按 `pass@k` 批量评估。
 
 ## SQLite 持久会话
 
@@ -488,7 +499,7 @@ token、设上限、达到上限即停止下一次调用——防 agent 循环�
 // 一步到位：入口挡注入 + 出口脱敏，套在 代理.运行 外
 变量 回复 = 守卫运行(代理值, 用户输入);
 ```
-演示：`qi run examples/护栏_测.qi`（离线 12/12）
+演示：`qi run examples/护栏_测试.qi`（离线 12/12）
 
 ## 可观测性
 
@@ -618,7 +629,7 @@ IO.打印行(技能库清单(代理值));                              // 看看
 挂点可以自动恢复，所以不做隐式按轮收窄。
 
 frontmatter 解析只认首个 `---` … `---` 块、按行 `^键:` 精确匹配，值去成对引号，支持 `description: >` / `|`
-折叠多行。fixture 在 `examples/技能/技能库/`，断言在 `tests/skills/技能_测.qi`。
+折叠多行。fixture 在 `examples/技能/技能库/`，断言在 `tests/skills/技能_测试.qi`。
 
 ## MCP：资源 / 提示进代理 + Streamable HTTP 服务端
 
@@ -650,7 +661,7 @@ frontmatter 解析只认首个 `---` … `---` 块、按行 `^键:` 精确匹配
 `POST /mcp` 收 JSON-RPC 回 `application/json`；`initialize` 签发 `Mcp-Session-Id`，之后逐请求校验
 （缺头 400、未知/已结束 404）；通知 202；`DELETE /mcp` 结束会话；`GET /mcp` 405（本 server 没有
 服务端→客户端通知，不开 SSE 流）。往返示例 `examples/MCP服务HTTP_往返测.qi`，协议断言
-`tests/mcp_transport/MCP服务HTTP_测.qi`。详见 [MCP.md](MCP.md)。
+`tests/mcp_transport/MCP服务HTTP_测试.qi`。详见 [MCP.md](MCP.md)。
 
 ## Provider 支持
 

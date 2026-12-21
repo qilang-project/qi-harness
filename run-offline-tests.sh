@@ -120,12 +120,12 @@ run_suite "MCP HTTP round-trip example syntax" qi check examples/MCP服务HTTP_�
 run_suite "Agent service example syntax" qi check examples/代理服务示例.qi
 
 run_suite "retry resource isolation" tests/run-qi-test.sh examples/重试_熔断测.qi
-run_suite "budget example" tests/run-qi-test.sh examples/预算_测.qi
+run_suite "budget example" tests/run-qi-test.sh examples/预算_测试.qi
 run_suite "context window example" tests/run-qi-test.sh examples/上下文_滑窗测.qi
 run_suite "evaluation example" tests/run-qi-test.sh examples/评估_打分测.qi
 
-run_suite "cron schedule" tests/run-qi-test.sh tests/scheduler/排期_测.qi
-run_suite "resident worker" tests/run-qi-test.sh tests/scheduler/常驻工_测.qi
+run_suite "cron schedule" tests/run-qi-test.sh tests/scheduler/排期_测试.qi
+run_suite "resident worker" tests/run-qi-test.sh tests/scheduler/常驻工_测试.qi
 
 run_suite "event bus" tests/run-qi-test.sh tests/events/lifecycle_event_test.qi
 run_suite "Agent lifecycle" tests/events/run-agent-lifecycle.sh
@@ -135,19 +135,19 @@ run_clean_path_suite "event adapters" /tmp/qi_event_adapter_trace.jsonl \
 #   跨度树   纯内存，喂合成事件 —— 树的形状对不对
 #   OTLP     真 collector 收字节 —— parentSpanId 这类只有对面才看得见的东西
 #   端到端   真跑 agent —— 事件载荷（token / 工具名）有没有真填上
-run_suite "span tree" tests/run-qi-test.sh tests/observability/跨度树_测.qi
+run_suite "span tree" tests/run-qi-test.sh tests/observability/跨度树_测试.qi
 # 并发采集：五路 goroutine 同时灌事件。摘掉采集锁时实测 5/5 都能抓到串台，
 # 装着锁 6/6 全绿 —— 是真回归测试，不是摆设。
-run_suite "span concurrency" tests/run-qi-test.sh tests/observability/并发采集_测.qi
+run_suite "span concurrency" tests/run-qi-test.sh tests/observability/并发采集_测试.qi
 run_suite "OTLP export" python3 tests/observability/跑OTLP测.py
 run_suite "observability end-to-end" python3 tests/observability/跑端到端.py
 # 看板要 qi-web（观测台/观测指标 依赖它，故意不从 Harness.qi re-export）
 run_suite "observability dashboard" python3 tests/observability/跑观测台测.py
-run_suite "tool pipeline" tests/run-qi-test.sh tests/tool_pipeline/工具管线_测.qi
+run_suite "tool pipeline" tests/run-qi-test.sh tests/tool_pipeline/工具管线_测试.qi
 # 技能：frontmatter 解析修正 + 技能库渐进式披露（load_skill / read_skill_file）
-run_suite "skills" tests/run-qi-test.sh tests/skills/技能_测.qi
+run_suite "skills" tests/run-qi-test.sh tests/skills/技能_测试.qi
 # MCP 资源/提示进代理：对着 tests/mcp_equip/fake_mcp_server.py（python3 stdio）跑
-run_suite "MCP resources/prompts equip" tests/run-qi-test.sh tests/mcp_equip/MCP装备_测.qi
+run_suite "MCP resources/prompts equip" tests/run-qi-test.sh tests/mcp_equip/MCP装备_测试.qi
 # 图记忆（关系型召回）。要 qi-graph(Graph) + qi-kv(KV)；解析不到时套件自己跳过
 # 而不是把门卡红 —— 除它以外 qi-harness 一概不依赖这两个包。
 # 意图识别 / 推理顺序 / 问答管线。端到端那条要 Graph，套件自己会跳过
@@ -156,7 +156,7 @@ run_clean_path_suite "graph memory" \
     "/tmp/qi_harness_graph_memory_test.kv /tmp/qi_harness_graph_memory_merge_test.db /tmp/qi_harness_graph_memory_merge_test.kv" \
     tests/graph_memory/run.sh
 # MCP服务 Streamable HTTP：同进程 goroutine 起 server，MCP客户端 + 裸 TCP 核对协议
-run_suite "MCP HTTP transport" tests/run-qi-test.sh tests/mcp_transport/MCP服务HTTP_测.qi
+run_suite "MCP HTTP transport" tests/run-qi-test.sh tests/mcp_transport/MCP服务HTTP_测试.qi
 run_suite "tool scheduling" tests/tool_scheduling/run.sh
 run_discovered_test "run configuration" \
     tests/run_config/run.sh tests/run_config/run.py tests/run_config/run_config_test.qi
@@ -179,7 +179,7 @@ run_clean_path_suite "Agent session integration" \
     "/tmp/qi_harness_agent_restore_test.db /tmp/qi_harness_agent_recording_test.db /tmp/qi_harness_failed_turn_persistence_test.db" \
     python3 tests/session_integration/run.py
 run_clean_path_suite "CLI unit" /tmp/qi_harness_cli_test.db \
-    tests/run-qi-test.sh tests/cli/cli_测.qi
+    tests/run-qi-test.sh tests/cli/cli_测试.qi
 run_suite "CLI native" python3 tests/cli/run.py
 run_suite "service persistence" python3 tests/service_persistence/run.py
 run_clean_path_suite "filesystem sandbox isolation" \

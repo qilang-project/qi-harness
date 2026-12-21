@@ -1,6 +1,6 @@
 // MCP服务 Streamable HTTP 传输：同进程起 server（goroutine），用 MCP客户端.连接MCP_http
 // 做往返，再用裸 TCP 核对协议细节（会话头 / 202 / 400 / 404 / 405 / DELETE）。离线。
-// 跑：tests/run-qi-test.sh tests/mcp_transport/MCP服务HTTP_测.qi
+// 跑：tests/run-qi-test.sh tests/mcp_transport/MCP服务HTTP_测试.qi
 包 主程序;
 
 导入 标准库.输入输出 作为 IO;

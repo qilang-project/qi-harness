@@ -1,5 +1,5 @@
 // 技能：frontmatter 解析修正 + 技能库渐进式披露（load_skill / read_skill_file）
-// 跑：tests/run-qi-test.sh tests/skills/技能_测.qi   （离线，不打模型）
+// 跑：tests/run-qi-test.sh tests/skills/技能_测试.qi   （离线，不打模型）
 包 主程序;
 
 导入 标准库.输入输出 作为 IO;

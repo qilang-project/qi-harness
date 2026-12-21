@@ -11,7 +11,7 @@ examples/seo审计/seo命令行
 
 # 可观测性测试的编译产物。
 # 只有观测台那条会留下来：它是被 python 用 terminate 打断的，qi 来不及自清。
-tests/observability/观测台_测
+tests/observability/观测台_测试
 
 # 运行产物
 *.db

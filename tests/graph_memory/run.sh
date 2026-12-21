@@ -2,8 +2,8 @@
 # 图记忆（关系型召回）套件。
 #
 # 两支：
-#   图记忆_测.qi    存储层：安全名往返 / 幂等 / N 跳 / 去重 / 上限 / 路径 / 重开
-#   三路合并_测.qi  代理层：启用图记忆 / 记关联，以及 带记忆运行 到底注入了什么
+#   图记忆_测试.qi    存储层：安全名往返 / 幂等 / N 跳 / 去重 / 上限 / 路径 / 重开
+#   三路合并_测试.qi  代理层：启用图记忆 / 记关联，以及 带记忆运行 到底注入了什么
 #
 # 后者断言的东西 qi 那边看不见（LLM 调用失败时会话历史不落），所以在这里对
 # stdout 的 llm_call 事件核对注入的提示 —— 词法块和关系块必须都在，且是同一
@@ -44,8 +44,8 @@ trap 'rm -rf "$TMP"; rm -f /tmp/qi_harness_graph_memory_test.kv \
     /tmp/qi_harness_graph_memory_merge_test.db \
     /tmp/qi_harness_graph_memory_merge_test.kv' EXIT
 
-STORE_TEST=tests/graph_memory/图记忆_测.qi
-MERGE_TEST=tests/graph_memory/三路合并_测.qi
+STORE_TEST=tests/graph_memory/图记忆_测试.qi
+MERGE_TEST=tests/graph_memory/三路合并_测试.qi
 
 # ── 依赖探针 ─────────────────────────────────────────────────────
 # 只有 compile 会真的去解析包（check 不会），所以探针必须编到底。
@@ -67,11 +67,11 @@ rm -f /tmp/qi_harness_graph_memory_test.kv
 if OUT=$("$TMP/probe" 2>&1); then :; else fail=1; fi
 printf '%s\n' "$OUT"
 case "$OUT" in
-    *"FAIL "*) printf 'error: 图记忆_测 有断言失败\n' >&2; fail=1 ;;
+    *"FAIL "*) printf 'error: 图记忆_测试 有断言失败\n' >&2; fail=1 ;;
 esac
 case "$OUT" in
     *"图记忆 全部通过"*) ;;
-    *) printf 'error: 图记忆_测 没跑到底\n' >&2; fail=1 ;;
+    *) printf 'error: 图记忆_测试 没跑到底\n' >&2; fail=1 ;;
 esac
 
 # ── 代理层 + 注入的提示 ──────────────────────────────────────────
@@ -79,11 +79,11 @@ rm -f /tmp/qi_harness_graph_memory_merge_test.db /tmp/qi_harness_graph_memory_me
 if MERGE_OUT=$("$QI" run "$MERGE_TEST" 2>&1); then :; else fail=1; fi
 printf '%s\n' "$MERGE_OUT"
 case "$MERGE_OUT" in
-    *"FAIL "*) printf 'error: 三路合并_测 有断言失败\n' >&2; fail=1 ;;
+    *"FAIL "*) printf 'error: 三路合并_测试 有断言失败\n' >&2; fail=1 ;;
 esac
 case "$MERGE_OUT" in
     *"三路合并 全部通过"*) ;;
-    *) printf 'error: 三路合并_测 没跑到底\n' >&2; fail=1 ;;
+    *) printf 'error: 三路合并_测试 没跑到底\n' >&2; fail=1 ;;
 esac
 
 assert_injected() {
