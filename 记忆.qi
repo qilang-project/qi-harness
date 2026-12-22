@@ -41,14 +41,14 @@
 公开 函数 打开记忆(库路径: 字符串) : 整数 {
     变量 库: 整数 = 数据库.连接(库路径);
     如果 (库 <= 0) { 返回 0; }
-    数据库.执行(库, "CREATE TABLE IF NOT EXISTS 记忆 ("
-        + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-        + "类型 TEXT NOT NULL, "
-        + "内容 TEXT NOT NULL, "
-        + "关键词 TEXT NOT NULL DEFAULT '', "
-        + "重要度 INTEGER NOT NULL DEFAULT 3, "
-        + "创建 TEXT NOT NULL DEFAULT '', "
-        + "使用次数 INTEGER NOT NULL DEFAULT 0)");
+    数据库.执行(库, `CREATE TABLE IF NOT EXISTS 记忆 (
+id INTEGER PRIMARY KEY AUTOINCREMENT, 
+类型 TEXT NOT NULL, 
+内容 TEXT NOT NULL, 
+关键词 TEXT NOT NULL DEFAULT '', 
+重要度 INTEGER NOT NULL DEFAULT 3, 
+创建 TEXT NOT NULL DEFAULT '', 
+使用次数 INTEGER NOT NULL DEFAULT 0)`);
     返回 库;
 }
 
@@ -58,9 +58,7 @@
     如果 (库 <= 0) { 返回 0; }
     变量 现: 字符串 = 时间.格式化本地(时间.现在(), "%Y-%m-%d %H:%M:%S");
     变量 影响: 整数 = 数据库.执行(库,
-        "INSERT INTO 记忆 (类型, 内容, 关键词, 重要度, 创建, 使用次数) VALUES ('"
-        + SQL转义(种类) + "', '" + SQL转义(内容) + "', '" + SQL转义(关键词) + "', "
-        + 整数转字符串(重要度) + ", '" + 现 + "', 0)");
+        "INSERT INTO 记忆 (类型, 内容, 关键词, 重要度, 创建, 使用次数) VALUES ('${SQL转义(种类)}', '${SQL转义(内容)}', '${SQL转义(关键词)}', ${重要度}, '${现}', 0)");
     如果 (影响 <= 0) { 返回 0; }
     变量 行JSON: 字符串 = 数据库.查询(库, "SELECT last_insert_rowid() AS id");
     变量 数组值: 整数 = J.解码(行JSON);
@@ -98,8 +96,7 @@
     如果 (有条件 == 0) { 返回 ""; }
 
     变量 行JSON: 字符串 = 数据库.查询(库,
-        "SELECT id, 类型, 内容 FROM 记忆 WHERE (" + 条件
-        + ") ORDER BY 重要度 DESC, id DESC LIMIT " + 整数转字符串(条数上限));
+        "SELECT id, 类型, 内容 FROM 记忆 WHERE (${条件}) ORDER BY 重要度 DESC, id DESC LIMIT ${条数上限}");
     变量 数组值: 整数 = J.解码(行JSON);
     如果 (数组值 <= 0) { 返回 ""; }
     变量 命中数: 整数 = J.数组长度(数组值);

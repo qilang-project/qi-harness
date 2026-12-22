@@ -184,8 +184,8 @@
     变量 栅栏四: 整数 = 获取运行租约(库, "run-rollback", "worker-d", 2010, 3000);
     数据库.执行(库, "CREATE TABLE journal_deferred_parent (id TEXT PRIMARY KEY)");
     数据库.执行(库, "CREATE TABLE journal_deferred_child (id TEXT, FOREIGN KEY(id) REFERENCES journal_deferred_parent(id) DEFERRABLE INITIALLY DEFERRED)");
-    数据库.执行(库, "CREATE TRIGGER journal_inject_commit_failure AFTER INSERT ON agent_run_events "
-        + "WHEN NEW.run_id = 'run-rollback' BEGIN INSERT INTO journal_deferred_child(id) VALUES ('missing'); END");
+    数据库.执行(库, `CREATE TRIGGER journal_inject_commit_failure AFTER INSERT ON agent_run_events 
+WHEN NEW.run_id = 'run-rollback' BEGIN INSERT INTO journal_deferred_child(id) VALUES ('missing'); END`);
     通过 = 通过 + 断言(追加运行事件(库, "run-rollback", "worker-d", 栅栏四, "ready", "changed",
         "running", "must.rollback", 2100, "{}") == 0 - 1, "commit_failure_reported");
     变量 回滚运行: 整数 = 首项(获取代理运行JSON(库, "run-rollback"));
@@ -203,8 +203,8 @@
     创建代理运行(库, "run-stream-rollback", "tenant-a", "session-a", "request-stream", "hash-stream", "streaming", 3000);
     变量 栅栏五: 整数 = 获取运行租约(库, "run-stream-rollback", "worker-e", 3010, 4000);
     数据库.执行(库, "DROP TRIGGER journal_inject_commit_failure");
-    数据库.执行(库, "CREATE TRIGGER journal_stream_commit_failure AFTER INSERT ON agent_run_events "
-        + "WHEN NEW.run_id = 'run-stream-rollback' BEGIN INSERT INTO journal_deferred_child(id) VALUES ('missing-stream'); END");
+    数据库.执行(库, `CREATE TRIGGER journal_stream_commit_failure AFTER INSERT ON agent_run_events 
+WHEN NEW.run_id = 'run-stream-rollback' BEGIN INSERT INTO journal_deferred_child(id) VALUES ('missing-stream'); END`);
     通过 = 通过 + 断言(追加流运行事件(库, "run-stream-rollback", "worker-e", 栅栏五,
         "streaming", "STREAMING", "text.delta", 3100, "{\"text\":\"x\"}", 1) == 0 - 1,
         "semantic_commit_crash_window_reported");

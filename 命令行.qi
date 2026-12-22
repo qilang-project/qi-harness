@@ -105,10 +105,10 @@
 // 返回按创建时间排序的会话摘要 JSON。查询不拼接用户输入。
 公开 函数 CLI列出会话JSON(库: 整数) : 字符串 {
     如果 (库 <= 0) { 返回 "[]"; }
-    返回 数据库.查询(库, "SELECT 会话ID AS session_id, 当前叶 AS leaf_entry_id, "
-        + "创建时间戳 AS created_at, "
-        + "(SELECT COUNT(*) FROM 会话条目 e WHERE e.会话ID = s.会话ID) AS entry_count "
-        + "FROM 持久会话 s ORDER BY 创建时间戳, 会话ID");
+    返回 数据库.查询(库, `SELECT 会话ID AS session_id, 当前叶 AS leaf_entry_id, 
+创建时间戳 AS created_at, 
+(SELECT COUNT(*) FROM 会话条目 e WHERE e.会话ID = s.会话ID) AS entry_count 
+FROM 持久会话 s ORDER BY 创建时间戳, 会话ID`);
 }
 
 函数 CLI轮已完成(路径: 整数, 开始索引: 整数, 轮ID: 字符串) : 整数 {

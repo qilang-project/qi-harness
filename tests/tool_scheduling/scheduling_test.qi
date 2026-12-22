@@ -5,7 +5,9 @@
 导入 标准库.字符串;
 导入 标准库.时间;
 导入 标准库.JSON 作为 J;
+导入 标准库.列表 作为 列表库;
 导入 标准库.数据库;
+导入 测试::{启动假服务带处理, 假服务地址, 假模型文本JSON, 关闭假服务};
 导入 Harness::{大模型, 开启会话, 创建代理, 添加工具, 添加受控工具, 运行, 关闭代理,
     工具, 工具执行策略, 工具调用上下文, 工具结果, 受控工具,
     默认工具执行策略, 并行只读工具策略, 创建受控工具, 适配旧工具,
@@ -24,6 +26,163 @@
 变量 受控阶段: 整数 = 0;
 变量 受控违规: 整数 = 0;
 变量 日志处理次数: 整数 = 0;
+变量 测试基准地址: 字符串 = "";
+
+函数 假工具调用组JSON(名字串: 字符串) : 字符串 {
+    变量 名字表: 整数 = 字符串::分割(名字串, ",");
+    变量 总数: 整数 = 列表库::字符串列表大小(名字表);
+    变量 调用数组: 整数 = J.创建数组();
+    变量 i: 整数 = 0;
+    当 (i < 总数) {
+        变量 fnObj: 整数 = J.创建对象();
+        J.设置字符串(fnObj, "name", 列表库::获取字符串(名字表, i));
+        J.设置字符串(fnObj, "arguments", "{\"index\": " + 整数转字符串(i) + "}");
+        变量 tc: 整数 = J.创建对象();
+        J.设置字符串(tc, "id", "call_" + 整数转字符串(i));
+        J.设置字符串(tc, "type", "function");
+        J.设置对象(tc, "function", fnObj);
+        J.数组添加对象(调用数组, tc);
+        J.删除(fnObj);
+        J.删除(tc);
+        i = i + 1;
+    }
+    列表库::删除列表(名字表);
+
+    变量 msg: 整数 = J.创建对象();
+    J.设置字符串(msg, "role", "assistant");
+    J.设置字符串(msg, "content", "");
+    J.设置数组(msg, "tool_calls", 调用数组);
+    变量 ch: 整数 = J.创建对象();
+    J.设置整数(ch, "index", 0);
+    J.设置对象(ch, "message", msg);
+    J.设置字符串(ch, "finish_reason", "tool_calls");
+    变量 choices: 整数 = J.创建数组();
+    J.数组添加对象(choices, ch);
+    变量 usage: 整数 = J.创建对象();
+    J.设置整数(usage, "prompt_tokens", 1);
+    J.设置整数(usage, "completion_tokens", 1);
+    J.设置整数(usage, "total_tokens", 2);
+    变量 根: 整数 = J.创建对象();
+    J.设置字符串(根, "id", "chatcmpl-scheduling-tools");
+    J.设置字符串(根, "object", "chat.completion");
+    J.设置整数(根, "created", 1);
+    J.设置字符串(根, "model", "fixture-model");
+    J.设置数组(根, "choices", choices);
+    J.设置对象(根, "usage", usage);
+    变量 出: 字符串 = J.转字符串(根);
+    J.删除(调用数组);
+    J.删除(msg);
+    J.删除(ch);
+    J.删除(choices);
+    J.删除(usage);
+    J.删除(根);
+    返回 出;
+}
+
+函数 调度假模型(路径: 字符串, 请求体: 字符串) : 字符串 {
+    变量 根: 整数 = J.解码(请求体);
+    变量 结果表: 整数 = 列表库::创建字符串列表();
+    如果 (根 > 0) {
+        变量 msgs: 整数 = J.获取数组(根, "messages");
+        如果 (msgs > 0) {
+            变量 n: 整数 = J.数组长度(msgs);
+            变量 i: 整数 = 0;
+            当 (i < n) {
+                变量 m: 整数 = J.数组获取对象(msgs, i);
+                如果 (字符串::等于(J.获取字符串(m, "role"), "tool") == 1) {
+                    列表库::添加字符串(结果表, J.获取字符串(m, "content"));
+                }
+                i = i + 1;
+            }
+        }
+        J.删除(根);
+    }
+    变量 数: 整数 = 列表库::字符串列表大小(结果表);
+    变量 响应: 字符串 = "";
+
+    如果 (字符串::包含(路径, "/parallel/") == 1) {
+        如果 (数 == 2
+            && 字符串::等于(列表库::获取字符串(结果表, 0), "result-A") == 1
+            && 字符串::等于(列表库::获取字符串(结果表, 1), "result-B") == 1) {
+            响应 = 假模型文本JSON("parallel-aligned");
+        } 否则 {
+            响应 = 假工具调用组JSON("slow_a,slow_b");
+        }
+    } 否则如果 (字符串::包含(路径, "/serial/") == 1) {
+        如果 (数 == 2
+            && 字符串::等于(列表库::获取字符串(结果表, 0), "serial-A") == 1
+            && 字符串::等于(列表库::获取字符串(结果表, 1), "serial-B") == 1) {
+            响应 = 假模型文本JSON("serial-aligned");
+        } 否则 {
+            响应 = 假工具调用组JSON("serial_a,serial_b");
+        }
+    } 否则如果 (字符串::包含(路径, "/controlled/") == 1) {
+        变量 拼: 字符串 = "";
+        变量 k: 整数 = 0;
+        当 (k < 数) {
+            变量 项: 字符串 = 列表库::获取字符串(结果表, k);
+            变量 投: 字符串 = 项;
+            变量 obj: 整数 = J.解码(项);
+            如果 (obj > 0) {
+                如果 (字符串::等于(J.获取字符串(obj, "status"), "success") == 1) {
+                    投 = J.获取字符串(obj, "content");
+                }
+                J.删除(obj);
+            }
+            如果 (k > 0) { 拼 = 拼 + "|"; }
+            拼 = 拼 + 投;
+            k = k + 1;
+        }
+        如果 (字符串::等于(拼, "controlled-A|controlled-B|controlled-serial|controlled-C|controlled-D") == 1) {
+            响应 = 假模型文本JSON("controlled-aligned");
+        } 否则 {
+            响应 = 假工具调用组JSON("controlled_a,controlled_b,controlled_serial,controlled_c,controlled_d");
+        }
+    } 否则如果 (字符串::包含(路径, "/controlled-status/") == 1) {
+        如果 (数 == 2
+            && 字符串::等于(列表库::获取字符串(结果表, 0), "legacy-visible:{\"index\": 0}") == 1
+            && 字符串::包含(列表库::获取字符串(结果表, 1), "\"status\":\"cancelled\"") == 1) {
+            响应 = 假模型文本JSON("controlled-status-aligned");
+        } 否则 {
+            响应 = 假工具调用组JSON("legacy_controlled,cancelled_controlled");
+        }
+    } 否则如果 (字符串::包含(路径, "/controlled-timeout/") == 1) {
+        如果 (数 == 1
+            && 字符串::包含(列表库::获取字符串(结果表, 0), "\"status\":\"timeout\"") == 1
+            && 字符串::包含(列表库::获取字符串(结果表, 0), "cooperative deadline exceeded") == 1) {
+            响应 = 假模型文本JSON("controlled-timeout-aligned");
+        } 否则 {
+            响应 = 假工具调用组JSON("timeout_controlled");
+        }
+    } 否则如果 (字符串::包含(路径, "/controlled-ambiguous/") == 1) {
+        如果 (数 == 1
+            && 字符串::包含(列表库::获取字符串(结果表, 0), "\"status\":\"needs_reconciliation\"") == 1
+            && 字符串::包含(列表库::获取字符串(结果表, 0), "\"retryable\":false") == 1) {
+            响应 = 假模型文本JSON("controlled-ambiguous-aligned");
+        } 否则 {
+            响应 = 假工具调用组JSON("ambiguous_controlled");
+        }
+    } 否则如果 (字符串::包含(路径, "/controlled-journal-success/") == 1) {
+        如果 (数 == 1
+            && 字符串::包含(列表库::获取字符串(结果表, 0), "\"status\":\"success\"") == 1
+            && 字符串::包含(列表库::获取字符串(结果表, 0), "journal-counted") == 1) {
+            响应 = 假模型文本JSON("controlled-journal-success-aligned");
+        } 否则 {
+            响应 = 假工具调用组JSON("journal_controlled");
+        }
+    } 否则如果 (字符串::包含(路径, "/controlled-journal-rejected/") == 1) {
+        如果 (数 == 1
+            && 字符串::包含(列表库::获取字符串(结果表, 0), "\"error_code\":\"dispatch_not_started\"") == 1) {
+            响应 = 假模型文本JSON("controlled-journal-rejected-aligned");
+        } 否则 {
+            响应 = 假工具调用组JSON("journal_controlled");
+        }
+    } 否则 {
+        响应 = "HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: 37\r\nConnection: close\r\n\r\n{\"error\":{\"message\":\"unknown route\"}}";
+    }
+    列表库::删除列表(结果表);
+    返回 响应;
+}
 
 函数 慢甲(参数: 字符串) : 字符串 {
     时间.睡眠毫秒(300);
@@ -132,11 +291,17 @@
 }
 
 函数 新代理(路径: 字符串, 名字: 字符串) : 代理 {
-    变量 配置 = 大模型(系统.获取环境变量("QI_TEST_URL") + 路径, "fixture-key", "fixture-model");
+    变量 配置 = 大模型(测试基准地址 + 路径, "fixture-key", "fixture-model");
     返回 创建代理(名字, 开启会话(配置));
 }
 
 函数 入口() {
+    变量 假服: 整数 = 0 - 1;
+    测试基准地址 = 系统.获取环境变量("QI_TEST_URL");
+    如果 (字符串::字节长度(测试基准地址) == 0) {
+        假服 = 启动假服务带处理(调度假模型);
+        测试基准地址 = 假服务地址(假服);
+    }
     清空生命周期订阅者();
     订阅生命周期事件(记录工具事件, 0);
 
@@ -300,8 +465,8 @@
         "request-hash", "model", 时间.现在毫秒());
     变量 有效栅栏: 整数 = 获取运行租约(拒绝库, "rejected-run", "worker",
         时间.现在毫秒(), 时间.现在毫秒() + 5000);
-    数据库.执行(拒绝库, "CREATE TRIGGER reject_controlled_dispatch BEFORE INSERT ON tool_executions "
-        + "WHEN NEW.run_id = 'rejected-run' BEGIN SELECT RAISE(ABORT, 'injected dispatch failure'); END");
+    数据库.执行(拒绝库, `CREATE TRIGGER reject_controlled_dispatch BEFORE INSERT ON tool_executions 
+WHEN NEW.run_id = 'rejected-run' BEGIN SELECT RAISE(ABORT, 'injected dispatch failure'); END`);
     日志处理次数 = 0;
     变量 拒绝代理: 代理 = 新代理("/v1/controlled-journal-rejected", "controlled-rejected");
     拒绝代理 = 附加运行日志上下文(拒绝代理, 拒绝库, "rejected-run", "worker", 有效栅栏, "model");
@@ -313,4 +478,5 @@
     关闭运行日志(拒绝库);
     IO.删除文件(拒绝路径);
     清空生命周期订阅者();
+    如果 (假服 >= 0) { 关闭假服务(假服); }
 }

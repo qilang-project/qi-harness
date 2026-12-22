@@ -6,7 +6,9 @@
 导入 标准库.JSON 作为 J;
 导入 标准库.大模型 作为 底层模型;
 导入 标准库.时间;
+导入 标准库.同步;
 导入 标准库.数据库;
+导入 测试::{启动假服务带连接处理, 假服发送JSON, 假服开始SSE, 假服发SSE数据, 假服务地址, 关闭假服务, 临时路径};
 导入 Harness.模型::{大模型, 开启会话};
 导入 Harness.代理::{代理, 创建代理, 关闭代理, 附加预算};
 导入 Harness.运行日志::{打开运行日志, 关闭运行日志, 获取模型尝试JSON, 获取代理运行JSON,
@@ -25,6 +27,117 @@
 变量 文本事件数: 整数 = 0;
 变量 重放数: 整数 = 0;
 变量 故障库: 整数 = 0;
+变量 基准地址: 字符串 = "";
+变量 流锁: 整数 = 同步.创建锁();
+变量 流计数表: 整数 = 0;
+变量 流令牌表: 整数 = 0;
+
+函数 记流请求(提示: 字符串, mt: 整数) : 整数 {
+    同步.加锁(流锁);
+    如果 (流计数表 == 0) {
+        流计数表 = J.创建对象();
+        流令牌表 = J.创建对象();
+    }
+    变量 旧数: 整数 = J.获取整数(流计数表, 提示);
+    变量 新数: 整数 = 旧数 + 1;
+    J.设置整数(流计数表, 提示, 新数);
+    变量 旧串: 字符串 = J.获取字符串(流令牌表, 提示);
+    变量 新串: 字符串 = 如果 字符串::字节长度(旧串) == 0 { 整数转字符串(mt) } 否则 { 旧串 + "," + 整数转字符串(mt) };
+    J.设置字符串(流令牌表, 提示, 新串);
+    同步.解锁(流锁);
+    返回 新数;
+}
+
+函数 写成功流(客户端: 整数, 文本: 字符串, 文本后停毫秒: 整数, 带用量: 整数) {
+    假服开始SSE(客户端);
+    假服发SSE数据(客户端, `{"id":"fixture","choices":[{"index":0,"delta":{"role":"assistant"},"finish_reason":null}]}`);
+    变量 帧: 整数 = J.创建对象();
+    J.设置字符串(帧, "id", "fixture");
+    变量 d: 整数 = J.创建对象();
+    J.设置字符串(d, "content", 文本);
+    变量 ch: 整数 = J.创建对象();
+    J.设置整数(ch, "index", 0);
+    J.设置对象(ch, "delta", d);
+    变量 arr: 整数 = J.创建数组();
+    J.数组添加对象(arr, ch);
+    J.设置数组(帧, "choices", arr);
+    假服发SSE数据(客户端, J.转字符串(帧));
+    J.删除(d); J.删除(ch); J.删除(arr); J.删除(帧);
+    如果 (文本后停毫秒 > 0) {
+        时间.睡眠毫秒(文本后停毫秒);
+    }
+    假服发SSE数据(客户端, `{"id":"fixture","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}`);
+    如果 (带用量 == 1) {
+        假服发SSE数据(客户端, `{"id":"fixture","choices":[],"usage":{"prompt_tokens":2,"completion_tokens":1,"total_tokens":3}}`);
+    }
+    假服发SSE数据(客户端, "[DONE]");
+}
+
+函数 流假模型连接(客户端: 整数, 方法: 字符串, 路径: 字符串, 请求体: 字符串) {
+    变量 根: 整数 = J.解码(请求体);
+    变量 提示: 字符串 = "";
+    变量 mt: 整数 = 0;
+    如果 (根 > 0) {
+        mt = J.获取整数(根, "max_tokens");
+        变量 msgs: 整数 = J.获取数组(根, "messages");
+        如果 (msgs > 0) {
+            变量 i: 整数 = J.数组长度(msgs) - 1;
+            当 (i >= 0) {
+                变量 m: 整数 = J.数组获取对象(msgs, i);
+                如果 (字符串::等于(J.获取字符串(m, "role"), "user") == 1) {
+                    提示 = J.获取字符串(m, "content");
+                    跳出;
+                }
+                i = i - 1;
+            }
+        }
+        J.删除(根);
+    }
+    变量 第次: 整数 = 记流请求(提示, mt);
+
+    如果 (字符串::等于(提示, "retry") == 1 && 第次 == 1) {
+        假服发送JSON(客户端, 500, `{"error":{"message":"retry fixture 500"}}`);
+        返回;
+    }
+    如果 (字符串::等于(提示, "partial") == 1) {
+        假服开始SSE(客户端);
+        假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"partial"},"finish_reason":null}]}`);
+        返回;
+    }
+    如果 (字符串::等于(提示, "cancel") == 1) {
+        写成功流(客户端, "cancel-me", 1000, 1);
+        返回;
+    }
+    如果 (字符串::等于(提示, "unknown-usage") == 1) {
+        写成功流(客户端, "ok-unknown-usage", 0, 0);
+        返回;
+    }
+    如果 (字符串::等于(提示, "stall-before-first") == 1) {
+        假服开始SSE(客户端);
+        时间.睡眠毫秒(250);
+        假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"late"},"finish_reason":null}]}`);
+        返回;
+    }
+    如果 (字符串::等于(提示, "stall-midstream") == 1) {
+        假服开始SSE(客户端);
+        假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"before-stall"},"finish_reason":null}]}`);
+        时间.睡眠毫秒(250);
+        假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"late"},"finish_reason":null}]}`);
+        返回;
+    }
+    如果 (字符串::等于(提示, "total-deadline") == 1) {
+        假服开始SSE(客户端);
+        假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"total"},"finish_reason":null}]}`);
+        时间.睡眠毫秒(70);
+        假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"-a"},"finish_reason":null}]}`);
+        时间.睡眠毫秒(70);
+        假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"-b"},"finish_reason":null}]}`);
+        时间.睡眠毫秒(70);
+        假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"-c"},"finish_reason":null}]}`);
+        返回;
+    }
+    写成功流(客户端, "ok-" + 提示, 0, 1);
+}
 
 函数 断言(条件: 整数, 名字: 字符串) : 整数 {
     如果 (条件 == 1) { IO.打印行("PASS " + 名字); 返回 1; }
@@ -62,9 +175,9 @@
     如果 (字符串::包含(事件JSON, "run.committing_final") == 1) {
         变量 事件: 整数 = J.解码(事件JSON);
         变量 运行ID: 字符串 = J.获取字符串(事件, "run_id");
-        数据库.执行(故障库, "CREATE TRIGGER terminal_commit_failure AFTER INSERT ON agent_run_events "
-            + "WHEN NEW.run_id = '" + 运行ID + "' AND NEW.type = 'run.completed' "
-            + "BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END");
+        数据库.执行(故障库, "CREATE TRIGGER terminal_commit_failure AFTER INSERT ON agent_run_events 
+WHEN NEW.run_id = '${运行ID}' AND NEW.type = 'run.completed' 
+BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END");
     }
     返回 1;
 }
@@ -79,7 +192,7 @@
 }
 
 函数 新代理(路径: 字符串) : 代理 {
-    变量 配置 = 大模型(系统.获取环境变量("QI_TEST_URL") + 路径, "fixture-key", "fixture-model");
+    变量 配置 = 大模型(基准地址 + 路径, "fixture-key", "fixture-model");
     返回 创建代理("reliable-stream-test", 开启会话(配置));
 }
 
@@ -90,7 +203,18 @@
 }
 
 函数 入口() {
+    变量 假服: 整数 = 0 - 1;
+    基准地址 = 系统.获取环境变量("QI_TEST_URL");
+    如果 (字符串::字节长度(基准地址) == 0) {
+        假服 = 启动假服务带连接处理(流假模型连接);
+        基准地址 = 假服务地址(假服);
+    }
     变量 路径: 字符串 = 系统.获取环境变量("QI_STREAM_TEST_DB");
+    变量 临时库: 整数 = 0;
+    如果 (字符串::字节长度(路径) == 0) {
+        路径 = 临时路径("qi_reliable_stream", ".db");
+        临时库 = 1;
+    }
     变量 库: 整数 = 打开运行日志(路径);
     故障库 = 库;
     变量 上下文值: 安全上下文 = 新安全上下文("tenant-fixture");
@@ -328,6 +452,38 @@
     如果 (通过 == 26) { IO.打印行("PASS reliable_stream_total_26"); }
     否则 { IO.打印行("FAIL reliable_stream_total=" + 整数转字符串(通过)); }
 
+    如果 (假服 >= 0) {
+        同步.加锁(流锁);
+        变量 计数对: 整数 = 1;
+        如果 (J.获取整数(流计数表, "success") != 1
+            || J.获取整数(流计数表, "retry") != 2
+            || J.获取整数(流计数表, "partial") != 1
+            || J.获取整数(流计数表, "cancel") != 1
+            || J.获取整数(流计数表, "stall-before-first") != 1
+            || J.获取整数(流计数表, "stall-midstream") != 1
+            || J.获取整数(流计数表, "total-deadline") != 1
+            || J.获取整数(流计数表, "idempotent") != 1
+            || J.获取整数(流计数表, "x") != 1
+            || J.获取整数(流计数表, "unknown-usage") != 1
+            || J.获取整数(流计数表, "stale-fence") != 1
+            || J.获取整数(流计数表, "terminal-failure") != 1
+            || J.获取整数(流计数表, "budget-denied") != 0
+            || J.获取整数(流计数表, "different") != 0) {
+            计数对 = 0;
+        }
+        变量 令牌对: 整数 = 1;
+        如果 (字符串::等于(J.获取字符串(流令牌表, "retry"), "1,1") == 0
+            || 字符串::等于(J.获取字符串(流令牌表, "x"), "1") == 0
+            || 字符串::等于(J.获取字符串(流令牌表, "unknown-usage"), "1") == 0
+            || 字符串::等于(J.获取字符串(流令牌表, "stale-fence"), "2") == 0) {
+            令牌对 = 0;
+        }
+        同步.解锁(流锁);
+        断言(计数对, "reliable_stream_provider_counts");
+        断言(令牌对, "reliable_stream_provider_received_max_tokens");
+        关闭假服务(假服);
+    }
+
     关闭代理(成功代理); 关闭代理(重试代理); 关闭代理(部分代理); 关闭代理(取消代理);
     关闭代理(首输出代理); 关闭代理(空闲代理); 关闭代理(总超时代理); 关闭代理(幂等代理);
     关闭代理(拒绝代理); 关闭代理(不足代理); 关闭代理(精确代理); 关闭代理(未知代理);
@@ -355,4 +511,5 @@
     释放安全会话绑定(会话绑定); 释放安全会话绑定(旧绑定); 释放安全会话绑定(新绑定);
     释放安全会话绑定(其他租户绑定); 释放安全会话绑定(其他会话绑定);
     释放安全上下文(上下文值); 释放安全上下文(其他租户上下文); 关闭运行日志(库);
+    如果 (临时库 == 1 且 IO.文件存在(路径) == 1) { IO.删除文件(路径); }
 }

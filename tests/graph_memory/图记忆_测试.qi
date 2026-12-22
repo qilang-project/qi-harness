@@ -1,5 +1,6 @@
 // 图记忆：关系型召回（qi-graph 属性图）。离线，不打模型。
-// 跑：tests/graph_memory/run.sh   （或 tests/run-qi-test.sh tests/graph_memory/图记忆_测试.qi）
+// 跑：qi test tests/graph_memory/图记忆_测试.qi
+// @可选依赖 Graph, KV
 包 主程序;
 
 导入 标准库.输入输出 作为 IO;

@@ -59,15 +59,15 @@
 公开 函数 打开向量库(库路径: 字符串) : 整数 {
     变量 库: 整数 = 数据库.连接(库路径);
     如果 (库 <= 0) { 返回 0; }
-    数据库.执行(库, "CREATE TABLE IF NOT EXISTS 向量记忆 ("
-        + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-        + "类型 TEXT NOT NULL, "
-        + "内容 TEXT NOT NULL, "
-        + "关键词 TEXT NOT NULL DEFAULT '', "
-        + "向量 TEXT NOT NULL DEFAULT '', "
-        + "重要度 INTEGER NOT NULL DEFAULT 3, "
-        + "创建 TEXT NOT NULL DEFAULT '', "
-        + "使用次数 INTEGER NOT NULL DEFAULT 0)");
+    数据库.执行(库, `CREATE TABLE IF NOT EXISTS 向量记忆 (
+id INTEGER PRIMARY KEY AUTOINCREMENT, 
+类型 TEXT NOT NULL, 
+内容 TEXT NOT NULL, 
+关键词 TEXT NOT NULL DEFAULT '', 
+向量 TEXT NOT NULL DEFAULT '', 
+重要度 INTEGER NOT NULL DEFAULT 3, 
+创建 TEXT NOT NULL DEFAULT '', 
+使用次数 INTEGER NOT NULL DEFAULT 0)`);
     // 用库句柄当索引键，从表里全量重建内存向量索引（进程内存态，不单独持久化）。
     索引.重置(库);
     变量 行JSON: 字符串 = 数据库.查询(库, "SELECT id, 向量 FROM 向量记忆 WHERE 向量 != ''");
@@ -269,9 +269,7 @@
     如果 (库 <= 0) { 返回 0; }
     变量 现: 字符串 = 时间.格式化本地(时间.现在(), "%Y-%m-%d %H:%M:%S");
     变量 影响: 整数 = 数据库.执行(库,
-        "INSERT INTO 向量记忆 (类型, 内容, 关键词, 向量, 重要度, 创建, 使用次数) VALUES ('"
-        + 向量SQL文本(种类) + "', '" + 向量SQL文本(内容) + "', '" + 向量SQL文本(关键词) + "', '"
-        + 向量SQL文本(向量JSON) + "', " + 整数转字符串(重要度) + ", '" + 现 + "', 0)");
+        "INSERT INTO 向量记忆 (类型, 内容, 关键词, 向量, 重要度, 创建, 使用次数) VALUES ('${向量SQL文本(种类)}', '${向量SQL文本(内容)}', '${向量SQL文本(关键词)}', '${向量SQL文本(向量JSON)}', ${重要度}, '${现}', 0)");
     如果 (影响 <= 0) { 返回 0; }
     变量 行JSON: 字符串 = 数据库.查询(库, "SELECT last_insert_rowid() AS id");
     变量 数组值: 整数 = J.解码(行JSON);

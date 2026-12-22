@@ -79,28 +79,24 @@
     通过 = 通过 + 断言(J.数组长度(J.解码(加载会话条目(库, 会话ID))) == 5,
         "stale_append_writes_nothing");
 
-    数据库.执行(库, "CREATE TABLE 服务会话请求锁 (会话ID TEXT PRIMARY KEY, "
-        + "所有者令牌 TEXT NOT NULL, 租约到期毫秒 INTEGER NOT NULL, 栅栏 INTEGER NOT NULL)");
+    数据库.执行(库, `CREATE TABLE 服务会话请求锁 (会话ID TEXT PRIMARY KEY, 
+所有者令牌 TEXT NOT NULL, 租约到期毫秒 INTEGER NOT NULL, 栅栏 INTEGER NOT NULL)`);
     变量 锁库: 整数 = 数据库.连接(路径);
     变量 栅栏会话: 字符串 = "fenced-session";
     创建持久会话(库, 栅栏会话);
-    数据库.执行(锁库, "INSERT INTO 服务会话请求锁 VALUES ('fenced-session', 'old-owner', "
-        + 整数转字符串(时间.当前毫秒() + 60000) + ", 7)");
+    数据库.执行(锁库, "INSERT INTO 服务会话请求锁 VALUES ('fenced-session', 'old-owner', ${时间.当前毫秒() + 60000}, 7)");
     通过 = 通过 + 断言(按写栅栏及期望叶追加会话条目(库, 栅栏会话, "",
         "old-owner", 7, "test.fenced", "{\"writer\":\"old\"}") == 1,
         "fenced_append_succeeds_for_current_owner");
     变量 栅栏叶: 字符串 = 当前会话叶(库, 栅栏会话);
-    数据库.执行(锁库, "UPDATE 服务会话请求锁 SET 所有者令牌 = 'new-owner', 栅栏 = 8, "
-        + "租约到期毫秒 = " + 整数转字符串(时间.当前毫秒() + 60000)
-        + " WHERE 会话ID = 'fenced-session'");
+    数据库.执行(锁库, "UPDATE 服务会话请求锁 SET 所有者令牌 = 'new-owner', 栅栏 = 8, 租约到期毫秒 = ${时间.当前毫秒() + 60000} WHERE 会话ID = 'fenced-session'");
     通过 = 通过 + 断言(按写栅栏及期望叶追加会话条目(库, 栅栏会话, 栅栏叶,
         "old-owner", 7, "test.fenced", "{\"writer\":\"stale\"}") == 0,
         "taken_over_fence_rejects_stale_append");
     通过 = 通过 + 断言(J.数组长度(J.解码(加载会话条目(库, 栅栏会话))) == 1
         && 字符串::等于(当前会话叶(库, 栅栏会话), 栅栏叶) == 1,
         "stale_fence_writes_no_entry_or_leaf");
-    数据库.执行(锁库, "UPDATE 服务会话请求锁 SET 租约到期毫秒 = "
-        + 整数转字符串(时间.当前毫秒() - 1) + " WHERE 会话ID = 'fenced-session'");
+    数据库.执行(锁库, "UPDATE 服务会话请求锁 SET 租约到期毫秒 = ${时间.当前毫秒() - 1} WHERE 会话ID = 'fenced-session'");
     通过 = 通过 + 断言(按写栅栏及期望叶追加会话条目(库, 栅栏会话, 栅栏叶,
         "new-owner", 8, "test.fenced", "{\"writer\":\"expired\"}") == 0,
         "expired_fence_rejects_append");
@@ -111,8 +107,7 @@
     变量 接管会话: 字符串 = "takeover-session";
     创建持久会话(库, 接管会话);
     变量 接管基线: 字符串 = 追加用户消息(库, 接管会话, "committed baseline");
-    数据库.执行(锁库, "INSERT INTO 服务会话请求锁 VALUES ('takeover-session', 'takeover-old', "
-        + 整数转字符串(时间.当前毫秒() + 60000) + ", 11)");
+    数据库.执行(锁库, "INSERT INTO 服务会话请求锁 VALUES ('takeover-session', 'takeover-old', ${时间.当前毫秒() + 60000}, 11)");
     通过 = 通过 + 断言(按写栅栏及期望叶追加会话条目(库, 接管会话, 接管基线,
         "takeover-old", 11, "request.started",
         "{\"source\":\"service\",\"owner_token\":\"takeover-old\",\"fence\":11}") == 1
@@ -127,9 +122,8 @@
         "takeover_rolls_back_visible_leaf_to_committed_baseline");
     通过 = 通过 + 断言(J.数组长度(J.解码(加载会话条目(库, 接管会话))) == 3,
         "takeover_keeps_stale_entries_append_only");
-    数据库.执行(锁库, "UPDATE 服务会话请求锁 SET 所有者令牌 = 'takeover-done', 栅栏 = 12, "
-        + "租约到期毫秒 = " + 整数转字符串(时间.当前毫秒() + 60000)
-        + " WHERE 会话ID = 'takeover-session'");
+    数据库.执行(锁库, "UPDATE 服务会话请求锁 SET 所有者令牌 = 'takeover-done', 栅栏 = 12, 租约到期毫秒 = ${时间.当前毫秒() + 60000}
+ WHERE 会话ID = 'takeover-session'");
     变量 完成开始叶: 字符串 = 当前会话叶(库, 接管会话);
     按写栅栏及期望叶追加会话条目(库, 接管会话, 完成开始叶,
         "takeover-done", 12, "request.started",
@@ -161,8 +155,8 @@
     创建持久会话(库, "commit-failure");
     数据库.执行(库, "CREATE TABLE 延迟父 (id TEXT PRIMARY KEY)");
     数据库.执行(库, "CREATE TABLE 延迟子 (id TEXT, FOREIGN KEY(id) REFERENCES 延迟父(id) DEFERRABLE INITIALLY DEFERRED)");
-    数据库.执行(库, "CREATE TRIGGER 注入提交失败 AFTER UPDATE OF 当前叶 ON 持久会话 "
-        + "WHEN NEW.会话ID = 'commit-failure' BEGIN INSERT INTO 延迟子(id) VALUES ('missing'); END");
+    数据库.执行(库, `CREATE TRIGGER 注入提交失败 AFTER UPDATE OF 当前叶 ON 持久会话 
+WHEN NEW.会话ID = 'commit-failure' BEGIN INSERT INTO 延迟子(id) VALUES ('missing'); END`);
     通过 = 通过 + 断言(字符串::字节长度(追加用户消息(库, "commit-failure", "must roll back")) == 0,
         "commit_failure_is_reported");
     通过 = 通过 + 断言(J.数组长度(J.解码(加载会话条目(库, "commit-failure"))) == 0

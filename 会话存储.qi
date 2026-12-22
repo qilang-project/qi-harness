@@ -37,30 +37,30 @@
     变量 库: 整数 = 数据库.连接(路径);
     如果 (库 <= 0) { 返回 0; }
     数据库.执行(库, "PRAGMA foreign_keys = ON");
-    数据库.执行(库, "CREATE TABLE IF NOT EXISTS 持久会话 ("
-        + "会话ID TEXT PRIMARY KEY, "
-        + "当前叶 TEXT NOT NULL DEFAULT '', "
-        + "创建时间戳 INTEGER NOT NULL)");
-    数据库.执行(库, "CREATE TABLE IF NOT EXISTS 会话条目 ("
-        + "序号 INTEGER PRIMARY KEY AUTOINCREMENT, "
-        + "会话ID TEXT NOT NULL, "
-        + "条目ID TEXT NOT NULL UNIQUE, "
-        + "父条目ID TEXT, "
-        + "类型 TEXT NOT NULL, "
-        + "时间戳 INTEGER NOT NULL, "
-        + "载荷JSON TEXT NOT NULL, "
-        + "FOREIGN KEY (会话ID) REFERENCES 持久会话(会话ID))");
+    数据库.执行(库, `CREATE TABLE IF NOT EXISTS 持久会话 (
+会话ID TEXT PRIMARY KEY, 
+当前叶 TEXT NOT NULL DEFAULT '', 
+创建时间戳 INTEGER NOT NULL)`);
+    数据库.执行(库, `CREATE TABLE IF NOT EXISTS 会话条目 (
+序号 INTEGER PRIMARY KEY AUTOINCREMENT, 
+会话ID TEXT NOT NULL, 
+条目ID TEXT NOT NULL UNIQUE, 
+父条目ID TEXT, 
+类型 TEXT NOT NULL, 
+时间戳 INTEGER NOT NULL, 
+载荷JSON TEXT NOT NULL, 
+FOREIGN KEY (会话ID) REFERENCES 持久会话(会话ID))`);
     数据库.执行(库, "CREATE INDEX IF NOT EXISTS 会话条目_会话序号 ON 会话条目(会话ID, 序号)");
     数据库.执行(库, "CREATE INDEX IF NOT EXISTS 会话条目_父条目 ON 会话条目(会话ID, 父条目ID)");
     // 数据库层也阻止误改历史；正常 API 从不发出 UPDATE/DELETE 条目语句。
-    数据库.执行(库, "CREATE TRIGGER IF NOT EXISTS 会话条目_禁止更新 "
-        + "BEFORE UPDATE ON 会话条目 BEGIN SELECT RAISE(ABORT, 'session entries are append-only'); END");
-    数据库.执行(库, "CREATE TRIGGER IF NOT EXISTS 会话条目_禁止删除 "
-        + "BEFORE DELETE ON 会话条目 BEGIN SELECT RAISE(ABORT, 'session entries are append-only'); END");
+    数据库.执行(库, `CREATE TRIGGER IF NOT EXISTS 会话条目_禁止更新 
+BEFORE UPDATE ON 会话条目 BEGIN SELECT RAISE(ABORT, 'session entries are append-only'); END`);
+    数据库.执行(库, `CREATE TRIGGER IF NOT EXISTS 会话条目_禁止删除 
+BEFORE DELETE ON 会话条目 BEGIN SELECT RAISE(ABORT, 'session entries are append-only'); END`);
     变量 模式行: 整数 = 首行(数据库.查询(库,
-        "SELECT COUNT(*) AS 数量 FROM sqlite_master WHERE "
-        + "(type = 'table' AND name IN ('持久会话', '会话条目')) OR "
-        + "(type = 'trigger' AND name IN ('会话条目_禁止更新', '会话条目_禁止删除'))"));
+        `SELECT COUNT(*) AS 数量 FROM sqlite_master WHERE 
+(type = 'table' AND name IN ('持久会话', '会话条目')) OR 
+(type = 'trigger' AND name IN ('会话条目_禁止更新', '会话条目_禁止删除'))`));
     如果 (模式行 <= 0 || J.获取整数(模式行, "数量") != 4) {
         数据库.关闭(库);
         返回 0;
@@ -82,8 +82,7 @@
 // 新建空会话。重复 ID 返回 0，不覆盖已有 leaf 或历史。
 公开 函数 创建持久会话(库: 整数, 会话ID: 字符串) : 整数 {
     如果 (库 <= 0 || 字符串::字节长度(会话ID) == 0) { 返回 0; }
-    返回 数据库.执行(库, "INSERT OR IGNORE INTO 持久会话 (会话ID, 当前叶, 创建时间戳) VALUES ("
-        + SQL文本(会话ID) + ", '', " + 整数转字符串(时间.当前毫秒()) + ")");
+    返回 数据库.执行(库, "INSERT OR IGNORE INTO 持久会话 (会话ID, 当前叶, 创建时间戳) VALUES (${SQL文本(会话ID)}, '', ${时间.当前毫秒()})");
 }
 
 公开 函数 会话存在(库: 整数, 会话ID: 字符串) : 整数 {
@@ -109,10 +108,10 @@
     如果 (字符串::字节长度(条目ID) == 0) {
         返回 数据库.执行(库, "UPDATE 持久会话 SET 当前叶 = '' WHERE 会话ID = " + SQL文本(会话ID));
     }
-    返回 数据库.执行(库, "UPDATE 持久会话 SET 当前叶 = " + SQL文本(条目ID)
-        + " WHERE 会话ID = " + SQL文本(会话ID)
-        + " AND EXISTS (SELECT 1 FROM 会话条目 WHERE 会话ID = " + SQL文本(会话ID)
-        + " AND 条目ID = " + SQL文本(条目ID) + ")");
+    返回 数据库.执行(库, "UPDATE 持久会话 SET 当前叶 = ${SQL文本(条目ID)}
+ WHERE 会话ID = ${SQL文本(会话ID)}
+ AND EXISTS (SELECT 1 FROM 会话条目 WHERE 会话ID = ${SQL文本(会话ID)}
+ AND 条目ID = ${SQL文本(条目ID)})");
 }
 
 // 期望叶非空/空都参与比较。成功返回 1，叶已变化返回 0，存储错误返回 -1。
@@ -136,15 +135,12 @@
     变量 父SQL: 字符串 = "NULL";
     如果 (字符串::字节长度(期望叶) > 0) { 父SQL = SQL文本(期望叶); }
     变量 写入: 整数 = 数据库.执行(库,
-        "INSERT INTO 会话条目 (会话ID, 条目ID, 父条目ID, 类型, 时间戳, 载荷JSON) VALUES ("
-        + SQL文本(会话ID) + ", " + SQL文本(条目ID) + ", " + 父SQL + ", "
-        + SQL文本(条目类型) + ", " + 整数转字符串(时间.当前毫秒()) + ", " + SQL文本(载荷JSON) + ")");
+        "INSERT INTO 会话条目 (会话ID, 条目ID, 父条目ID, 类型, 时间戳, 载荷JSON) VALUES (${SQL文本(会话ID)}, ${SQL文本(条目ID)}, ${父SQL}, ${SQL文本(条目类型)}, ${时间.当前毫秒()}, ${SQL文本(载荷JSON)})");
     如果 (写入 <= 0) {
         数据库.执行(库, "ROLLBACK");
         返回 0 - 1;
     }
-    变量 叶更新: 整数 = 数据库.执行(库, "UPDATE 持久会话 SET 当前叶 = " + SQL文本(条目ID)
-        + " WHERE 会话ID = " + SQL文本(会话ID) + " AND 当前叶 = " + SQL文本(期望叶));
+    变量 叶更新: 整数 = 数据库.执行(库, "UPDATE 持久会话 SET 当前叶 = ${SQL文本(条目ID)} WHERE 会话ID = ${SQL文本(会话ID)} AND 当前叶 = ${SQL文本(期望叶)}");
     如果 (叶更新 <= 0) {
         数据库.执行(库, "ROLLBACK");
         返回 0 - 1;
@@ -166,11 +162,11 @@
     如果 (数据库.执行(库, "BEGIN IMMEDIATE") < 0) { 返回 0 - 1; }
     变量 当前时间: 整数 = 时间.当前毫秒();
     变量 会话行: 整数 = 首行(数据库.查询(库,
-        "SELECT s.当前叶 FROM 持久会话 s WHERE s.会话ID = " + SQL文本(会话ID)
-        + " AND EXISTS (SELECT 1 FROM 服务会话请求锁 l WHERE l.会话ID = s.会话ID"
-        + " AND l.所有者令牌 = " + SQL文本(所有者令牌)
-        + " AND l.栅栏 = " + 整数转字符串(栅栏)
-        + " AND l.租约到期毫秒 > " + 整数转字符串(当前时间) + ")"));
+        "SELECT s.当前叶 FROM 持久会话 s WHERE s.会话ID = ${SQL文本(会话ID)}
+ AND EXISTS (SELECT 1 FROM 服务会话请求锁 l WHERE l.会话ID = s.会话ID
+ AND l.所有者令牌 = ${SQL文本(所有者令牌)}
+ AND l.栅栏 = ${栅栏}
+ AND l.租约到期毫秒 > ${当前时间})"));
     如果 (会话行 <= 0) {
         数据库.执行(库, "ROLLBACK");
         返回 0;
@@ -183,19 +179,17 @@
     变量 父SQL: 字符串 = "NULL";
     如果 (字符串::字节长度(期望叶) > 0) { 父SQL = SQL文本(期望叶); }
     变量 写入: 整数 = 数据库.执行(库,
-        "INSERT INTO 会话条目 (会话ID, 条目ID, 父条目ID, 类型, 时间戳, 载荷JSON) VALUES ("
-        + SQL文本(会话ID) + ", " + SQL文本(条目ID) + ", " + 父SQL + ", "
-        + SQL文本(条目类型) + ", " + 整数转字符串(当前时间) + ", " + SQL文本(载荷JSON) + ")");
+        "INSERT INTO 会话条目 (会话ID, 条目ID, 父条目ID, 类型, 时间戳, 载荷JSON) VALUES (${SQL文本(会话ID)}, ${SQL文本(条目ID)}, ${父SQL}, ${SQL文本(条目类型)}, ${当前时间}, ${SQL文本(载荷JSON)})");
     如果 (写入 <= 0) {
         数据库.执行(库, "ROLLBACK");
         返回 0 - 1;
     }
-    变量 叶更新: 整数 = 数据库.执行(库, "UPDATE 持久会话 SET 当前叶 = " + SQL文本(条目ID)
-        + " WHERE 会话ID = " + SQL文本(会话ID) + " AND 当前叶 = " + SQL文本(期望叶)
-        + " AND EXISTS (SELECT 1 FROM 服务会话请求锁 WHERE 会话ID = " + SQL文本(会话ID)
-        + " AND 所有者令牌 = " + SQL文本(所有者令牌)
-        + " AND 栅栏 = " + 整数转字符串(栅栏)
-        + " AND 租约到期毫秒 > " + 整数转字符串(当前时间) + ")");
+    变量 叶更新: 整数 = 数据库.执行(库, "UPDATE 持久会话 SET 当前叶 = ${SQL文本(条目ID)}
+ WHERE 会话ID = ${SQL文本(会话ID)} AND 当前叶 = ${SQL文本(期望叶)}
+ AND EXISTS (SELECT 1 FROM 服务会话请求锁 WHERE 会话ID = ${SQL文本(会话ID)}
+ AND 所有者令牌 = ${SQL文本(所有者令牌)}
+ AND 栅栏 = ${栅栏}
+ AND 租约到期毫秒 > ${当前时间})");
     如果 (叶更新 <= 0) {
         数据库.执行(库, "ROLLBACK");
         返回 0;
@@ -224,16 +218,13 @@
     变量 开始载荷: 字符串 = "{\"source\":\"service\",\"owner_token\":\""
         + 所有者令牌 + "\",\"fence\":" + 整数转字符串(栅栏) + "}";
     返回 数据库.执行(库,
-        "UPDATE 持久会话 SET 当前叶 = COALESCE((WITH RECURSIVE 当前分支(序号, 条目ID, 父条目ID, 类型, 载荷JSON) AS ("
-        + "SELECT e.序号, e.条目ID, e.父条目ID, e.类型, e.载荷JSON FROM 会话条目 e "
-        + "WHERE e.会话ID = " + SQL文本(会话ID) + " AND e.条目ID = 持久会话.当前叶 "
-        + "UNION ALL SELECT p.序号, p.条目ID, p.父条目ID, p.类型, p.载荷JSON FROM 会话条目 p "
-        + "JOIN 当前分支 c ON p.条目ID = c.父条目ID WHERE p.会话ID = " + SQL文本(会话ID)
-        + ") SELECT COALESCE(start.父条目ID, '') FROM 当前分支 start "
-        + "WHERE start.类型 = 'request.started' AND start.载荷JSON = " + SQL文本(开始载荷)
-        + " AND NOT EXISTS (SELECT 1 FROM 当前分支 terminal WHERE terminal.序号 > start.序号 "
-        + "AND terminal.类型 IN ('turn.complete', 'turn.failed')) LIMIT 1), 当前叶) WHERE 会话ID = "
-        + SQL文本(会话ID));
+        "UPDATE 持久会话 SET 当前叶 = COALESCE((WITH RECURSIVE 当前分支(序号, 条目ID, 父条目ID, 类型, 载荷JSON) AS (SELECT e.序号, e.条目ID, e.父条目ID, e.类型, e.载荷JSON FROM 会话条目 e 
+WHERE e.会话ID = ${SQL文本(会话ID)} AND e.条目ID = 持久会话.当前叶 
+UNION ALL SELECT p.序号, p.条目ID, p.父条目ID, p.类型, p.载荷JSON FROM 会话条目 p 
+JOIN 当前分支 c ON p.条目ID = c.父条目ID WHERE p.会话ID = ${SQL文本(会话ID)}) SELECT COALESCE(start.父条目ID, '') FROM 当前分支 start 
+WHERE start.类型 = 'request.started' AND start.载荷JSON = ${SQL文本(开始载荷)}
+ AND NOT EXISTS (SELECT 1 FROM 当前分支 terminal WHERE terminal.序号 > start.序号 
+AND terminal.类型 IN ('turn.complete', 'turn.failed')) LIMIT 1), 当前叶) WHERE 会话ID = ${SQL文本(会话ID)}");
 }
 
 // 在指定 parent 下追加；parent="" 表示根条目。成功返回新 UUID，失败返回 ""。
@@ -248,8 +239,7 @@
         返回 "";
     }
     如果 (字符串::字节长度(父条目ID) > 0) {
-        变量 父行: 整数 = 首行(数据库.查询(库, "SELECT COUNT(*) AS 数量 FROM 会话条目 WHERE 会话ID = "
-            + SQL文本(会话ID) + " AND 条目ID = " + SQL文本(父条目ID)));
+        变量 父行: 整数 = 首行(数据库.查询(库, "SELECT COUNT(*) AS 数量 FROM 会话条目 WHERE 会话ID = ${SQL文本(会话ID)} AND 条目ID = ${SQL文本(父条目ID)}"));
         如果 (父行 <= 0 || J.获取整数(父行, "数量") == 0) {
             数据库.执行(库, "ROLLBACK");
             返回 "";
@@ -259,15 +249,12 @@
     变量 父SQL: 字符串 = "NULL";
     如果 (字符串::字节长度(父条目ID) > 0) { 父SQL = SQL文本(父条目ID); }
     变量 写入: 整数 = 数据库.执行(库,
-        "INSERT INTO 会话条目 (会话ID, 条目ID, 父条目ID, 类型, 时间戳, 载荷JSON) VALUES ("
-        + SQL文本(会话ID) + ", " + SQL文本(条目ID) + ", " + 父SQL + ", "
-        + SQL文本(条目类型) + ", " + 整数转字符串(时间.当前毫秒()) + ", " + SQL文本(载荷JSON) + ")");
+        "INSERT INTO 会话条目 (会话ID, 条目ID, 父条目ID, 类型, 时间戳, 载荷JSON) VALUES (${SQL文本(会话ID)}, ${SQL文本(条目ID)}, ${父SQL}, ${SQL文本(条目类型)}, ${时间.当前毫秒()}, ${SQL文本(载荷JSON)})");
     如果 (写入 <= 0) {
         数据库.执行(库, "ROLLBACK");
         返回 "";
     }
-    变量 叶更新: 整数 = 数据库.执行(库, "UPDATE 持久会话 SET 当前叶 = " + SQL文本(条目ID)
-        + " WHERE 会话ID = " + SQL文本(会话ID));
+    变量 叶更新: 整数 = 数据库.执行(库, "UPDATE 持久会话 SET 当前叶 = ${SQL文本(条目ID)} WHERE 会话ID = ${SQL文本(会话ID)}");
     如果 (叶更新 <= 0) {
         数据库.执行(库, "ROLLBACK");
         返回 "";
@@ -287,9 +274,8 @@
 // 返回数据库查询生成的 JSON 数组，按原始追加顺序包含会话全部分支。
 公开 函数 加载会话条目(库: 整数, 会话ID: 字符串) : 字符串 {
     如果 (库 <= 0) { 返回 "[]"; }
-    返回 数据库.查询(库, "SELECT 会话ID AS session_id, 条目ID AS entry_id, "
-        + "COALESCE(父条目ID, '') AS parent_id, 类型 AS type, 时间戳 AS timestamp, 载荷JSON AS payload_json "
-        + "FROM 会话条目 WHERE 会话ID = " + SQL文本(会话ID) + " ORDER BY 序号");
+    返回 数据库.查询(库, "SELECT 会话ID AS session_id, 条目ID AS entry_id, COALESCE(父条目ID, '') AS parent_id, 类型 AS type, 时间戳 AS timestamp, 载荷JSON AS payload_json 
+FROM 会话条目 WHERE 会话ID = ${SQL文本(会话ID)} ORDER BY 序号");
 }
 
 // 导出格式版本固定为 1。对象字段与条目顺序固定，重复导出同一未修改会话结果相同。
@@ -297,8 +283,7 @@
 公开 函数 导出持久会话JSON(库: 整数, 会话ID: 字符串) : 字符串 {
     如果 (库 <= 0 || 会话存在(库, 会话ID) == 0) { 返回 ""; }
     变量 会话行: 整数 = 首行(数据库.查询(库,
-        "SELECT 会话ID AS session_id, 当前叶 AS leaf_entry_id, 创建时间戳 AS created_at "
-        + "FROM 持久会话 WHERE 会话ID = " + SQL文本(会话ID)));
+        "SELECT 会话ID AS session_id, 当前叶 AS leaf_entry_id, 创建时间戳 AS created_at FROM 持久会话 WHERE 会话ID = ${SQL文本(会话ID)}"));
     如果 (会话行 <= 0) { 返回 ""; }
     变量 条目: 整数 = J.解码(加载会话条目(库, 会话ID));
     如果 (条目 <= 0) { 返回 ""; }
@@ -409,8 +394,7 @@
         返回 0;
     }
     变量 创建结果: 整数 = 数据库.执行(库,
-        "INSERT INTO 持久会话 (会话ID, 当前叶, 创建时间戳) VALUES ("
-        + SQL文本(会话ID) + ", '', " + 整数转字符串(创建时间戳) + ")");
+        "INSERT INTO 持久会话 (会话ID, 当前叶, 创建时间戳) VALUES (${SQL文本(会话ID)}, '', ${创建时间戳})");
     如果 (创建结果 <= 0) {
         数据库.执行(库, "ROLLBACK");
         J.删除(根);
@@ -423,11 +407,7 @@
         变量 父SQL: 字符串 = "NULL";
         如果 (字符串::字节长度(写父ID) > 0) { 父SQL = SQL文本(写父ID); }
         变量 写结果: 整数 = 数据库.执行(库,
-            "INSERT INTO 会话条目 (会话ID, 条目ID, 父条目ID, 类型, 时间戳, 载荷JSON) VALUES ("
-            + SQL文本(会话ID) + ", " + SQL文本(J.获取字符串(写项, "entry_id")) + ", "
-            + 父SQL + ", " + SQL文本(J.获取字符串(写项, "type")) + ", "
-            + 整数转字符串(J.获取整数(写项, "timestamp")) + ", "
-            + SQL文本(J.获取字符串(写项, "payload_json")) + ")");
+            "INSERT INTO 会话条目 (会话ID, 条目ID, 父条目ID, 类型, 时间戳, 载荷JSON) VALUES (${SQL文本(会话ID)}, ${SQL文本(J.获取字符串(写项, "entry_id"))}, ${父SQL}, ${SQL文本(J.获取字符串(写项, "type"))}, ${整数转字符串(J.获取整数(写项, "timestamp"))}, ${SQL文本(J.获取字符串(写项, "payload_json"))})");
         如果 (写结果 <= 0) {
             数据库.执行(库, "ROLLBACK");
             J.删除(根);
@@ -435,8 +415,7 @@
         }
         i = i + 1;
     }
-    变量 叶结果: 整数 = 数据库.执行(库, "UPDATE 持久会话 SET 当前叶 = "
-        + SQL文本(当前叶) + " WHERE 会话ID = " + SQL文本(会话ID));
+    变量 叶结果: 整数 = 数据库.执行(库, "UPDATE 持久会话 SET 当前叶 = ${SQL文本(当前叶)} WHERE 会话ID = ${SQL文本(会话ID)}");
     如果 (叶结果 <= 0) {
         数据库.执行(库, "ROLLBACK");
         J.删除(根);
@@ -454,14 +433,12 @@
 // 从当前 leaf 沿 parent 回溯，并以 root -> leaf 顺序返回 JSON 数组。
 公开 函数 当前会话路径(库: 整数, 会话ID: 字符串) : 字符串 {
     如果 (库 <= 0) { 返回 "[]"; }
-    返回 数据库.查询(库, "WITH RECURSIVE 路径(会话ID, 条目ID, 父条目ID, 类型, 时间戳, 载荷JSON, 深度) AS ("
-        + "SELECT e.会话ID, e.条目ID, e.父条目ID, e.类型, e.时间戳, e.载荷JSON, 0 "
-        + "FROM 会话条目 e JOIN 持久会话 s ON s.会话ID = e.会话ID AND s.当前叶 = e.条目ID "
-        + "WHERE e.会话ID = " + SQL文本(会话ID)
-        + " UNION ALL SELECT p.会话ID, p.条目ID, p.父条目ID, p.类型, p.时间戳, p.载荷JSON, c.深度 + 1 "
-        + "FROM 会话条目 p JOIN 路径 c ON p.会话ID = c.会话ID AND p.条目ID = c.父条目ID) "
-        + "SELECT 会话ID AS session_id, 条目ID AS entry_id, COALESCE(父条目ID, '') AS parent_id, "
-        + "类型 AS type, 时间戳 AS timestamp, 载荷JSON AS payload_json FROM 路径 ORDER BY 深度 DESC");
+    返回 数据库.查询(库, "WITH RECURSIVE 路径(会话ID, 条目ID, 父条目ID, 类型, 时间戳, 载荷JSON, 深度) AS (SELECT e.会话ID, e.条目ID, e.父条目ID, e.类型, e.时间戳, e.载荷JSON, 0 
+FROM 会话条目 e JOIN 持久会话 s ON s.会话ID = e.会话ID AND s.当前叶 = e.条目ID 
+WHERE e.会话ID = ${SQL文本(会话ID)}
+ UNION ALL SELECT p.会话ID, p.条目ID, p.父条目ID, p.类型, p.时间戳, p.载荷JSON, c.深度 + 1 
+FROM 会话条目 p JOIN 路径 c ON p.会话ID = c.会话ID AND p.条目ID = c.父条目ID) 
+SELECT 会话ID AS session_id, 条目ID AS entry_id, COALESCE(父条目ID, '') AS parent_id, 类型 AS type, 时间戳 AS timestamp, 载荷JSON AS payload_json FROM 路径 ORDER BY 深度 DESC");
 }
 
 函数 消息载荷(角色: 字符串, 内容: 字符串) : 字符串 {

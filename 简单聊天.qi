@@ -61,11 +61,11 @@
 
 // GET 路径：一个自带布局的独立聊天页（复用 聊天界面 的 UI）
 函数 简单聊天页(上下文值: 上下文) : 响应 {
-    变量 页: 字符串 = "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
-        + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-        + "<title>" + 转义HTML(聊天标题) + "</title>"
-        + "<style>body{margin:0;background:#f8fafc;font-family:'PingFang SC','Microsoft YaHei',system-ui,sans-serif;padding:24px}</style>"
-        + "</head><body>";
+    变量 页: 字符串 = "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">
+<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">
+<title>${转义HTML(聊天标题)}</title>
+<style>body{margin:0;background:#f8fafc;font-family:'PingFang SC','Microsoft YaHei',system-ui,sans-serif;padding:24px}</style>
+</head><body>";
     页 = 页 + 聊天界面(聊天标题, 聊天欢迎, 聊天流路径);
     页 = 页 + "</body></html>";
     返回 HTML(页);

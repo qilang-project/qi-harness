@@ -133,36 +133,19 @@
 
 // GET / — 表单页（内嵌 JS，通过 fetch POST /api/audit 提交并渲染结果）
 函数 表单页(上下文值: 上下文) : 响应 {
-    变量 页面: 字符串 = "<!doctype html><meta charset=utf-8>"
-        + "<title>SEO/GEO 审计器</title>"
-        + "<style>body{font-family:sans-serif;max-width:680px;margin:40px auto}"
-        + "input{width:70%;padding:8px}button{padding:8px 16px;margin-left:8px}"
-        + "#结果{margin-top:24px;white-space:pre-wrap;background:#f5f5f5;padding:16px}"
-        + "</style>"
-        + "<h1>SEO / GEO 友好度审计</h1>"
-        + "<div><input id=网址 placeholder='https://example.com'>"
-        + "<button onclick='审计()'>审计</button></div>"
-        + "<div id=状态 style='color:#888;margin-top:8px'></div>"
-        + "<pre id=结果></pre>"
-        + "<p style='color:#888'>由 qi-web + qi-harness + Playwright MCP 驱动</p>"
-        + "<script>"
-        + "async function 审计(){"
-        + "  var u=document.getElementById('网址').value;"
-        + "  if(!u){alert('请输入网址');return;}"
-        + "  document.getElementById('状态').textContent='审计中，请稍候…';"
-        + "  document.getElementById('结果').textContent='';"
-        + "  try{"
-        + "    var r=await fetch('/api/audit',{method:'POST',"
-        + "      headers:{'Content-Type':'application/json'},"
-        + "      body:JSON.stringify({url:u})});"
-        + "    var d=await r.json();"
-        + "    document.getElementById('状态').textContent='';"
-        + "    document.getElementById('结果').textContent=JSON.stringify(d,null,2);"
-        + "  }catch(e){"
-        + "    document.getElementById('状态').textContent='错误: '+e;"
-        + "  }"
-        + "}"
-        + "</script>"
+    变量 页面: 字符串 = `<!doctype html><meta charset=utf-8>
+<title>SEO/GEO 审计器</title>
+<style>body{font-family:sans-serif;max-width:680px;margin:40px auto}input{width:70%;padding:8px}button{padding:8px 16px;margin-left:8px}#结果{margin-top:24px;white-space:pre-wrap;background:#f5f5f5;padding:16px}
+</style>
+<h1>SEO / GEO 友好度审计</h1>
+<div><input id=网址 placeholder='https://example.com'>
+<button onclick='审计()'>审计</button></div>
+<div id=状态 style='color:#888;margin-top:8px'></div>
+<pre id=结果></pre>
+<p style='color:#888'>由 qi-web + qi-harness + Playwright MCP 驱动</p>
+<script>
+async function 审计(){  var u=document.getElementById('网址').value;  if(!u){alert('请输入网址');return;}  document.getElementById('状态').textContent='审计中，请稍候…';  document.getElementById('结果').textContent='';  try{    var r=await fetch('/api/audit',{method:'POST',      headers:{'Content-Type':'application/json'},      body:JSON.stringify({url:u})});    var d=await r.json();    document.getElementById('状态').textContent='';    document.getElementById('结果').textContent=JSON.stringify(d,null,2);  }catch(e){    document.getElementById('状态').textContent='错误: '+e;  }}
+</script>`
     返回 HTML(页面)
 }
 

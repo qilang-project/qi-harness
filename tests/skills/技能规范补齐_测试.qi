@@ -29,19 +29,21 @@
 
 函数 入口() {
     // ── 1. 可选 frontmatter 字段 + YAML 列表 allowed-tools ────────
-    变量 文档: 字符串 = "---\n"
-        + "name: pdf-reader\n"
-        + "description: Extract text and tables from PDF documents.\n"
-        + "license: MIT\n"
-        + "compatibility: Requires python3 and poppler\n"
-        + "allowed-tools:\n"
-        + "  - Read\n"
-        + "  - Bash(python3:*)\n"
-        + "metadata:\n"
-        + "  author: qilang-team\n"
-        + "  version: \"1.2.0\"\n"
-        + "---\n"
-        + "# PDF Reader\nUse scripts/extract.py to parse files.\n"
+    变量 文档: 字符串 = `---
+name: pdf-reader
+description: Extract text and tables from PDF documents.
+license: MIT
+compatibility: Requires python3 and poppler
+allowed-tools:
+  - Read
+  - Bash(python3:*)
+metadata:
+  author: qilang-team
+  version: "1.2.0"
+---
+# PDF Reader
+Use scripts/extract.py to parse files.
+`
 
     变量 s: 技能 = 解析技能(文档)
     断言(字符串::等于(s.名称, "pdf-reader"), "解析 name 成功")

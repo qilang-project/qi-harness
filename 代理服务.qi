@@ -149,9 +149,9 @@
     如果 (服务配额库 > 0) { 返回 1; }
     变量 库: 整数 = 数据库.连接(":memory:");
     如果 (库 <= 0) { 返回 0; }
-    如果 (数据库.执行(库, "CREATE TABLE IF NOT EXISTS 服务安全配额 ("
-        + "主体ID TEXT NOT NULL, 租户ID TEXT NOT NULL, 窗口开始 INTEGER NOT NULL, "
-        + "请求数 INTEGER NOT NULL, 并发数 INTEGER NOT NULL, PRIMARY KEY (主体ID, 租户ID))") < 0) {
+    如果 (数据库.执行(库, `CREATE TABLE IF NOT EXISTS 服务安全配额 (
+主体ID TEXT NOT NULL, 租户ID TEXT NOT NULL, 窗口开始 INTEGER NOT NULL, 
+请求数 INTEGER NOT NULL, 并发数 INTEGER NOT NULL, PRIMARY KEY (主体ID, 租户ID))`) < 0) {
         数据库.关闭(库);
         返回 0;
     }
@@ -220,11 +220,11 @@
     如果 (字符串::字节长度(SQLite路径) == 0) { 返回 0; }
     变量 库: 整数 = 打开会话存储(SQLite路径);
     如果 (库 <= 0) { 返回 0; }
-    如果 (数据库.执行(库, "CREATE TABLE IF NOT EXISTS 服务会话所有者 ("
-        + "会话ID TEXT PRIMARY KEY, 所有者 TEXT NOT NULL)") < 0
-        || 数据库.执行(库, "CREATE TABLE IF NOT EXISTS 服务会话请求锁 ("
-        + "会话ID TEXT PRIMARY KEY, 所有者令牌 TEXT NOT NULL, "
-        + "租约到期毫秒 INTEGER NOT NULL, 栅栏 INTEGER NOT NULL)") < 0) {
+    如果 (数据库.执行(库, `CREATE TABLE IF NOT EXISTS 服务会话所有者 (
+会话ID TEXT PRIMARY KEY, 所有者 TEXT NOT NULL)`) < 0
+        || 数据库.执行(库, `CREATE TABLE IF NOT EXISTS 服务会话请求锁 (
+会话ID TEXT PRIMARY KEY, 所有者令牌 TEXT NOT NULL, 
+租约到期毫秒 INTEGER NOT NULL, 栅栏 INTEGER NOT NULL)`) < 0) {
         关闭会话存储(库);
         返回 0;
     }
@@ -241,15 +241,15 @@
     如果 (有租约列 == 0) {
         如果 (数据库.执行(库, "BEGIN IMMEDIATE") < 0
             || 数据库.执行(库, "DROP TABLE IF EXISTS 服务会话请求锁_租约迁移") < 0
-            || 数据库.执行(库, "CREATE TABLE 服务会话请求锁_租约迁移 ("
-                + "会话ID TEXT PRIMARY KEY, 所有者令牌 TEXT NOT NULL, "
-                + "租约到期毫秒 INTEGER NOT NULL, 栅栏 INTEGER NOT NULL)") < 0
-            || 数据库.执行(库, "INSERT INTO 服务会话请求锁_租约迁移 "
-                + "(会话ID, 所有者令牌, 租约到期毫秒, 栅栏) "
-                + "SELECT 会话ID, 锁令牌, 0, 0 FROM 服务会话请求锁") < 0
+            || 数据库.执行(库, `CREATE TABLE 服务会话请求锁_租约迁移 (
+会话ID TEXT PRIMARY KEY, 所有者令牌 TEXT NOT NULL, 
+租约到期毫秒 INTEGER NOT NULL, 栅栏 INTEGER NOT NULL)`) < 0
+            || 数据库.执行(库, `INSERT INTO 服务会话请求锁_租约迁移 
+(会话ID, 所有者令牌, 租约到期毫秒, 栅栏) 
+SELECT 会话ID, 锁令牌, 0, 0 FROM 服务会话请求锁`) < 0
             || 数据库.执行(库, "DROP TABLE 服务会话请求锁") < 0
-            || 数据库.执行(库, "ALTER TABLE 服务会话请求锁_租约迁移 "
-                + "RENAME TO 服务会话请求锁") < 0
+            || 数据库.执行(库, `ALTER TABLE 服务会话请求锁_租约迁移 
+RENAME TO 服务会话请求锁`) < 0
             || 数据库.执行(库, "COMMIT") < 0) {
             数据库.执行(库, "ROLLBACK");
             关闭会话存储(库);
@@ -257,8 +257,8 @@
         }
     }
     变量 表检查: 整数 = J.解码(数据库.查询(库,
-        "SELECT name FROM sqlite_master WHERE type = 'table' "
-        + "AND name IN ('服务会话所有者', '服务会话请求锁')"));
+        `SELECT name FROM sqlite_master WHERE type = 'table' 
+AND name IN ('服务会话所有者', '服务会话请求锁')`));
     如果 (表检查 <= 0 || J.数组长度(表检查) != 2) {
         关闭会话存储(库);
         返回 0;
@@ -331,16 +331,13 @@
         返回 "";
     }
     变量 写所有者: 整数 = 数据库.执行(服务会话库,
-        "INSERT INTO 服务会话所有者 (会话ID, 所有者) VALUES ("
-        + 服务SQL文本(会话ID) + ", " + 服务SQL文本(所有者) + ")");
+        "INSERT INTO 服务会话所有者 (会话ID, 所有者) VALUES (${服务SQL文本(会话ID)}, ${服务SQL文本(所有者)})");
     如果 (写所有者 <= 0) {
         数据库.执行(服务会话库, "ROLLBACK");
         返回 "";
     }
     变量 写锁: 整数 = 数据库.执行(服务会话库,
-        "INSERT INTO 服务会话请求锁 (会话ID, 所有者令牌, 租约到期毫秒, 栅栏) VALUES ("
-        + 服务SQL文本(会话ID) + ", " + 服务SQL文本(所有者令牌) + ", "
-        + 整数转字符串(时间.当前毫秒() + 服务会话租约毫秒) + ", 1)");
+        "INSERT INTO 服务会话请求锁 (会话ID, 所有者令牌, 租约到期毫秒, 栅栏) VALUES (${服务SQL文本(会话ID)}, ${服务SQL文本(所有者令牌)}, ${时间.当前毫秒() + 服务会话租约毫秒}, 1)");
     如果 (写锁 <= 0) {
         数据库.执行(服务会话库, "ROLLBACK");
         返回 "";
@@ -360,14 +357,11 @@
     如果 (字符串::字节长度(活跃服务会话所有者(会话ID)) > 0) { 返回 0; }
     如果 (数据库.执行(服务会话库, "BEGIN IMMEDIATE") < 0) { 返回 0 - 1; }
     变量 行集: 整数 = J.解码(数据库.查询(服务会话库,
-        "SELECT 所有者令牌 AS owner, 租约到期毫秒 AS expires, 栅栏 AS fence "
-        + "FROM 服务会话请求锁 WHERE 会话ID = " + 服务SQL文本(会话ID)));
+        "SELECT 所有者令牌 AS owner, 租约到期毫秒 AS expires, 栅栏 AS fence FROM 服务会话请求锁 WHERE 会话ID = ${服务SQL文本(会话ID)}"));
     如果 (行集 <= 0 || J.数组长度(行集) == 0) {
         如果 (行集 > 0) { J.删除(行集); }
         变量 新写: 整数 = 数据库.执行(服务会话库,
-            "INSERT INTO 服务会话请求锁 (会话ID, 所有者令牌, 租约到期毫秒, 栅栏) VALUES ("
-            + 服务SQL文本(会话ID) + ", " + 服务SQL文本(所有者令牌) + ", "
-            + 整数转字符串(现 + 服务会话租约毫秒) + ", 1)");
+            "INSERT INTO 服务会话请求锁 (会话ID, 所有者令牌, 租约到期毫秒, 栅栏) VALUES (${服务SQL文本(会话ID)}, ${服务SQL文本(所有者令牌)}, ${现 + 服务会话租约毫秒}, 1)");
         如果 (新写 != 1 || 数据库.执行(服务会话库, "COMMIT") < 0) {
             数据库.执行(服务会话库, "ROLLBACK");
             返回 0 - 1;
@@ -418,12 +412,12 @@
         返回 0 - 1;
     }
     变量 接管: 整数 = 数据库.执行(服务会话库,
-        "UPDATE 服务会话请求锁 SET 所有者令牌 = " + 服务SQL文本(所有者令牌)
-        + ", 租约到期毫秒 = " + 整数转字符串(现 + 服务会话租约毫秒)
-        + ", 栅栏 = 栅栏 + 1 WHERE 会话ID = " + 服务SQL文本(会话ID)
-        + " AND 所有者令牌 = " + 服务SQL文本(旧所有者)
-        + " AND 栅栏 = " + 整数转字符串(旧栅栏)
-        + " AND 租约到期毫秒 <= " + 整数转字符串(现));
+        "UPDATE 服务会话请求锁 SET 所有者令牌 = ${服务SQL文本(所有者令牌)}
+, 租约到期毫秒 = ${现 + 服务会话租约毫秒}
+, 栅栏 = 栅栏 + 1 WHERE 会话ID = ${服务SQL文本(会话ID)}
+ AND 所有者令牌 = ${服务SQL文本(旧所有者)}
+ AND 栅栏 = ${旧栅栏}
+ AND 租约到期毫秒 <= ${现}");
     如果 (接管 != 1 || 数据库.执行(服务会话库, "COMMIT") < 0) {
         数据库.执行(服务会话库, "ROLLBACK");
         返回 0 - 1;
@@ -434,8 +428,7 @@
 
 函数 服务会话锁栅栏(会话ID: 字符串, 所有者令牌: 字符串) : 整数 {
     变量 行集: 整数 = J.解码(数据库.查询(服务会话库,
-        "SELECT 栅栏 AS fence FROM 服务会话请求锁 WHERE 会话ID = "
-        + 服务SQL文本(会话ID) + " AND 所有者令牌 = " + 服务SQL文本(所有者令牌)));
+        "SELECT 栅栏 AS fence FROM 服务会话请求锁 WHERE 会话ID = ${服务SQL文本(会话ID)} AND 所有者令牌 = ${服务SQL文本(所有者令牌)}"));
     如果 (行集 <= 0 || J.数组长度(行集) == 0) { 返回 0; }
     变量 栅栏: 整数 = J.获取整数(J.数组获取对象(行集, 0), "fence");
     J.删除(行集);
@@ -445,17 +438,13 @@
 函数 续租服务会话锁(会话ID: 字符串, 所有者令牌: 字符串, 栅栏: 整数) : 整数 {
     变量 现: 整数 = 时间.当前毫秒();
     返回 数据库.执行(服务会话库,
-        "UPDATE 服务会话请求锁 SET 租约到期毫秒 = "
-        + 整数转字符串(现 + 服务会话租约毫秒) + " WHERE 会话ID = "
-        + 服务SQL文本(会话ID) + " AND 所有者令牌 = " + 服务SQL文本(所有者令牌)
-        + " AND 栅栏 = " + 整数转字符串(栅栏) + " AND 租约到期毫秒 > "
-        + 整数转字符串(现));
+        "UPDATE 服务会话请求锁 SET 租约到期毫秒 = ${现 + 服务会话租约毫秒} WHERE 会话ID = ${服务SQL文本(会话ID)} AND 所有者令牌 = ${服务SQL文本(所有者令牌)}
+ AND 栅栏 = ${栅栏} AND 租约到期毫秒 > 
+${现}");
 }
 
 函数 释放服务会话锁(会话ID: 字符串, 所有者令牌: 字符串, 栅栏: 整数) {
-    数据库.执行(服务会话库, "DELETE FROM 服务会话请求锁 WHERE 会话ID = "
-        + 服务SQL文本(会话ID) + " AND 所有者令牌 = " + 服务SQL文本(所有者令牌)
-        + " AND 栅栏 = " + 整数转字符串(栅栏));
+    数据库.执行(服务会话库, "DELETE FROM 服务会话请求锁 WHERE 会话ID = ${服务SQL文本(会话ID)} AND 所有者令牌 = ${服务SQL文本(所有者令牌)} AND 栅栏 = ${栅栏}");
     清理活跃服务会话(会话ID, 所有者令牌);
 }
 
@@ -637,16 +626,14 @@
     变量 现串: 字符串 = 整数转字符串(现);
     变量 窗口串: 字符串 = 整数转字符串(服务配额窗口毫秒);
     变量 写: 整数 = 数据库.执行(服务配额库,
-        "INSERT INTO 服务安全配额 (主体ID, 租户ID, 窗口开始, 请求数, 并发数) VALUES ("
-        + 服务SQL文本(主体) + ", " + 服务SQL文本(租户) + ", " + 现串 + ", 1, 1) "
-        + "ON CONFLICT(主体ID, 租户ID) DO UPDATE SET "
-        + "窗口开始 = CASE WHEN " + 现串 + " - 窗口开始 >= " + 窗口串
-        + " THEN " + 现串 + " ELSE 窗口开始 END, "
-        + "请求数 = CASE WHEN " + 现串 + " - 窗口开始 >= " + 窗口串
-        + " THEN 1 ELSE 请求数 + 1 END, 并发数 = 并发数 + 1 "
-        + "WHERE (CASE WHEN " + 现串 + " - 窗口开始 >= " + 窗口串
-        + " THEN 0 ELSE 请求数 END) < " + 整数转字符串(安全上下文请求配额(安全值))
-        + " AND 并发数 < " + 整数转字符串(并发上限));
+        "INSERT INTO 服务安全配额 (主体ID, 租户ID, 窗口开始, 请求数, 并发数) VALUES (${服务SQL文本(主体)}, ${服务SQL文本(租户)}, ${现串}, 1, 1) 
+ON CONFLICT(主体ID, 租户ID) DO UPDATE SET 
+窗口开始 = CASE WHEN ${现串} - 窗口开始 >= ${窗口串}
+ THEN ${现串} ELSE 窗口开始 END, 请求数 = CASE WHEN ${现串} - 窗口开始 >= ${窗口串}
+ THEN 1 ELSE 请求数 + 1 END, 并发数 = 并发数 + 1 
+WHERE (CASE WHEN ${现串} - 窗口开始 >= ${窗口串}
+ THEN 0 ELSE 请求数 END) < ${安全上下文请求配额(安全值)}
+ AND 并发数 < ${并发上限}");
     如果 (写 < 0) { 返回 0 - 1; }
     如果 (写 == 0) { 返回 0; }
     返回 1;
@@ -654,9 +641,9 @@
 
 函数 释放服务配额(主体: 字符串, 租户: 字符串) {
     如果 (服务配额库 <= 0) { 返回; }
-    数据库.执行(服务配额库, "UPDATE 服务安全配额 SET 并发数 = CASE WHEN 并发数 > 0 "
-        + "THEN 并发数 - 1 ELSE 0 END WHERE 主体ID = " + 服务SQL文本(主体)
-        + " AND 租户ID = " + 服务SQL文本(租户));
+    数据库.执行(服务配额库, "UPDATE 服务安全配额 SET 并发数 = CASE WHEN 并发数 > 0 
+THEN 并发数 - 1 ELSE 0 END WHERE 主体ID = ${服务SQL文本(主体)}
+ AND 租户ID = ${服务SQL文本(租户)}");
 }
 
 函数 校验服务权限(认证值: 整数, 动作: 字符串, 权限: 字符串) : 整数 {
