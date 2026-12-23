@@ -1,12 +1,14 @@
+// @可选依赖 测试
 // MCP 资源 / 提示进代理：装备MCP资源 / 装备MCP提示 / 装备MCP全部
-// 对着 tests/mcp_equip/fake_mcp_server.py（stdio）跑，离线，不打模型。
-// 跑：tests/run-qi-test.sh tests/mcp_equip/MCP装备_测试.qi
+// 使用 100% 纯奇语进程内假 MCP HTTP 服务，零 Python 依赖，离线可运行。
 包 主程序;
 
+导入 测试::{启动假服务带处理, 关闭假服务, 假服务地址};
 导入 标准库.输入输出 作为 IO;
 导入 标准库.字符串;
+导入 标准库.JSON 作为 J;
 导入 标准库.大模型 作为 底层模型;
-导入 Harness.MCP客户端::{连接MCP_stdio, 关闭MCP};
+导入 Harness.MCP客户端::{连接MCP_http, 关闭MCP};
 导入 Harness.MCP装备::{装备MCP资源, 装备MCP提示, 装备MCP全部};
 导入 Harness.工具::{派发, 查找索引};
 导入 Harness.代理::{代理, 创建代理, 关闭代理};
@@ -36,10 +38,144 @@
     否则 { 失败数 = 失败数 + 1; IO.打印行("FAIL " + 名字); }
 }
 
+函数 假MCP响应(请求ID: 整数, 结果JSON: 字符串) : 字符串 {
+    返回 "{\"jsonrpc\":\"2.0\",\"id\":" + 整数转字符串(请求ID) + ",\"result\":" + 结果JSON + "}";
+}
+
+函数 假MCP错误(请求ID: 整数, 错误码: 整数, 消息: 字符串) : 字符串 {
+    变量 对象: 整数 = J.创建对象();
+    J.设置整数(对象, "code", 错误码);
+    J.设置字符串(对象, "message", 消息);
+    变量 串: 字符串 = J.转字符串(对象);
+    J.删除(对象);
+    返回 "{\"jsonrpc\":\"2.0\",\"id\":" + 整数转字符串(请求ID) + ",\"error\":" + 串 + "}";
+}
+
+函数 处理假MCP请求(路径: 字符串, 请求体: 字符串) : 字符串 {
+    如果 (字符串::字节长度(字符串::去空白(请求体)) == 0) {
+        返回 "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 15\r\nConnection: close\r\n\r\n{\"closed\":true}";
+    }
+    变量 请求: 整数 = J.解码(请求体);
+    如果 (请求 <= 0) {
+        返回 "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nContent-Length: 15\r\nConnection: close\r\n\r\n{\"error\":\"bad\"}";
+    }
+    如果 (J.是否包含键(请求, "id") == 0) {
+        J.删除(请求);
+        返回 "HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+    }
+    变量 请求ID: 整数 = J.获取整数(请求, "id");
+    变量 方法: 字符串 = J.获取字符串(请求, "method");
+    变量 参数: 整数 = J.获取对象(请求, "params");
+
+    变量 正文: 字符串 = "";
+    变量 附加头: 字符串 = "";
+
+    如果 (字符串::等于(方法, "initialize") == 1) {
+        附加头 = "Mcp-Session-Id: sess-equip-1\r\n";
+        正文 = 假MCP响应(请求ID, `{"protocolVersion":"2025-03-26","capabilities":{"tools":{},"resources":{},"prompts":{}},"serverInfo":{"name":"fake-mcp-qi","version":"0.0.1"}}`);
+    } 否则 如果 (字符串::等于(方法, "ping") == 1) {
+        正文 = 假MCP响应(请求ID, "{}");
+    } 否则 如果 (字符串::等于(方法, "tools/list") == 1) {
+        正文 = 假MCP响应(请求ID, `{"tools":[{"name":"echo","description":"回显","inputSchema":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}}]}`);
+    } 否则 如果 (字符串::等于(方法, "tools/call") == 1) {
+        变量 工具名: 字符串 = "";
+        变量 文本值: 字符串 = "";
+        如果 (参数 > 0) {
+            工具名 = J.获取字符串(参数, "name");
+            变量 实参: 整数 = J.获取对象(参数, "arguments");
+            如果 (实参 > 0) {
+                文本值 = J.获取字符串(实参, "text");
+                J.删除(实参);
+            }
+        }
+        如果 (字符串::等于(工具名, "echo") != 1) {
+            正文 = 假MCP错误(请求ID, 0 - 32602, "unknown tool");
+        } 否则 {
+            变量 内容项: 整数 = J.创建对象();
+            J.设置字符串(内容项, "type", "text");
+            J.设置字符串(内容项, "text", "echo: " + 文本值);
+            变量 内容组: 整数 = J.创建数组();
+            J.数组添加对象(内容组, 内容项);
+            变量 结: 整数 = J.创建对象();
+            J.设置数组(结, "content", 内容组);
+            J.设置布尔(结, "isError", 0);
+            正文 = 假MCP响应(请求ID, J.转字符串(结));
+            J.删除(内容项);
+            J.删除(内容组);
+            J.删除(结);
+        }
+    } 否则 如果 (字符串::等于(方法, "resources/list") == 1) {
+        正文 = 假MCP响应(请求ID, `{"resources":[{"uri":"memo://hello","name":"hello","description":"问候资源","mimeType":"text/plain"},{"uri":"memo://data","name":"data","description":"JSON 数据","mimeType":"application/json"}]}`);
+    } 否则 如果 (字符串::等于(方法, "resources/read") == 1) {
+        变量 uri: 字符串 = "";
+        如果 (参数 > 0) { uri = J.获取字符串(参数, "uri"); }
+        如果 (字符串::等于(uri, "memo://hello") == 1) {
+            正文 = 假MCP响应(请求ID, `{"contents":[{"uri":"memo://hello","mimeType":"text/plain","text":"你好，资源"}]}`);
+        } 否则 如果 (字符串::等于(uri, "memo://data") == 1) {
+            正文 = 假MCP响应(请求ID, `{"contents":[{"uri":"memo://data","mimeType":"text/plain","text":"{\"k\": 1}"}]}`);
+        } 否则 {
+            正文 = 假MCP错误(请求ID, 0 - 32002, "resource not found: " + uri);
+        }
+    } 否则 如果 (字符串::等于(方法, "prompts/list") == 1) {
+        正文 = 假MCP响应(请求ID, `{"prompts":[{"name":"greet","description":"打招呼","arguments":[{"name":"name","description":"对方名字","required":true},{"name":"style","description":"语气","required":false}]},{"name":"总结 文档","description":"中文名的提示","arguments":[]}]}`);
+    } 否则 如果 (字符串::等于(方法, "prompts/get") == 1) {
+        变量 提示名: 字符串 = "";
+        变量 实参: 整数 = 0;
+        如果 (参数 > 0) {
+            提示名 = J.获取字符串(参数, "name");
+            实参 = J.获取对象(参数, "arguments");
+        }
+        如果 (字符串::等于(提示名, "greet") == 1) {
+            如果 (实参 <= 0 || J.是否包含键(实参, "name") == 0) {
+                正文 = 假MCP错误(请求ID, 0 - 32602, "missing argument: name");
+            } 否则 {
+                变量 键表: 数组<字符串> = J.键列表(实参);
+                变量 意外键: 字符串 = "";
+                变量 k: 整数 = 0;
+                当 (k < 长度(键表)) {
+                    变量 键名: 字符串 = 键表[k];
+                    如果 (字符串::等于(键名, "name") == 0 && 字符串::等于(键名, "style") == 0) {
+                        意外键 = 键名;
+                    }
+                    k = k + 1;
+                }
+                如果 (字符串::字节长度(意外键) > 0) {
+                    正文 = 假MCP错误(请求ID, 0 - 32602, "unexpected arguments: " + 意外键);
+                } 否则 {
+                    变量 名字值: 字符串 = J.获取字符串(实参, "name");
+                    变量 风格值: 字符串 = "普通";
+                    如果 (J.是否包含键(实参, "style") == 1) {
+                        变量 取风: 字符串 = J.获取字符串(实参, "style");
+                        如果 (字符串::字节长度(取风) > 0) { 风格值 = 取风; }
+                    }
+                    正文 = 假MCP响应(请求ID, "{\"description\":\"问候模板\",\"messages\":[{\"role\":\"user\",\"content\":{\"type\":\"text\",\"text\":\"请用" + 风格值 + "风格向" + 名字值 + "问好\"}},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"好的，\"},{\"type\":\"text\",\"text\":\"" + 名字值 + "你好！\"}]}]}");
+                }
+            }
+        } 否则 如果 (字符串::等于(提示名, "总结 文档") == 1) {
+            正文 = 假MCP响应(请求ID, `{"messages":[{"role":"user","content":{"type":"text","text":"请总结这份文档"}}]}`);
+        } 否则 {
+            正文 = 假MCP错误(请求ID, 0 - 32602, "unknown prompt: " + 提示名);
+        }
+        如果 (实参 > 0) { J.删除(实参); }
+    } 否则 {
+        正文 = 假MCP错误(请求ID, 0 - 32601, "method not found: " + 方法);
+    }
+
+    如果 (参数 > 0) { J.删除(参数); }
+    J.删除(请求);
+
+    变量 字节长: 整数 = 字符串::字节长度(正文);
+    返回 "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n" + 附加头 + "Content-Length: " + 整数转字符串(字节长) + "\r\nConnection: close\r\n\r\n" + 正文;
+}
+
 函数 入口() {
-    变量 描述符: 字符串 = 连接MCP_stdio("python3", "[\"tests/mcp_equip/fake_mcp_server.py\"]");
+    变量 假服: 整数 = 启动假服务带处理(处理假MCP请求);
+    变量 地址: 字符串 = 假服务地址(假服) + "/mcp";
+
+    变量 描述符: 字符串 = 连接MCP_http(地址);
     如果 (字符串::字节长度(描述符) == 0) {
         IO.打印行("FAIL 连接假 MCP server 失败");
+        关闭假服务(假服);
         返回;
     }
     变量 会话: 整数 = 底层模型.创建会话("http://127.0.0.1:43510/v1", "test", "test");
@@ -76,7 +212,7 @@
     断言包含("提示/中文名 prompt 可调", 中文, "user: 请总结这份文档");
 
     // 第二台 server：工具名带后缀，各走各的连接
-    变量 描述符2: 字符串 = 连接MCP_stdio("python3", "[\"tests/mcp_equip/fake_mcp_server.py\"]");
+    变量 描述符2: 字符串 = 连接MCP_http(地址);
     断言真("多服务/第二连接成功", 字符串::字节长度(描述符2) > 0);
     代理值 = 装备MCP资源(代理值, 描述符2);
     代理值 = 装备MCP提示(代理值, 描述符2);
@@ -91,6 +227,7 @@
     关闭MCP(描述符2);
     关闭MCP(描述符);
     关闭代理(代理值);
+    关闭假服务(假服);
     如果 (失败数 == 0) { IO.打印行("全部通过"); }
     否则 { IO.打印行("失败 " + 整数转字符串(失败数) + " 项"); }
 }

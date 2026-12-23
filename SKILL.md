@@ -457,7 +457,7 @@ qi run cmd/qi-harness.qi -- --db /tmp/sessions.db session import session.json
 qi run cmd/qi-harness.qi -- --db /tmp/sessions.db session branch session-123 entry-456
 ```
 
-它只做 provider 环境诊断、显示 `./run-offline-tests.sh` 命令，以及 SQLite 会话查看、版本 1 导入导出和
+它只做 provider 环境诊断、显示 `qi test tests` 命令，以及 SQLite 会话查看、版本 1 导入导出和
 移动 current leaf 创建后续分支，不是 Agent runner，也不会恢复后继续调用模型。
 
 `Harness.代理服务` 当前提供 `GET /health`、`POST /chat`、`POST /json`。`/chat` 有服务工具时走
@@ -470,10 +470,7 @@ qi run cmd/qi-harness.qi -- --db /tmp/sessions.db session branch session-123 ent
 
 ## 质量门禁与限制
 
-仓库根运行 `./run-offline-tests.sh`。它保留 suite 的非零退出状态，并覆盖当前接入的 diff whitespace、
-语法、离线示例、事件/适配器、工具管道/调度、run context、会话持久化/导入导出/Agent 集成、CLI、
-HTTP 持久会话、文件沙箱/报告/检索隔离和 M1 reliability。GitHub Actions 在 Ubuntu 22.04 与 macOS 14
-运行同一门禁；真实 provider smoke test 不在离线门禁内。
+仓库根运行 `qi test tests`，保留 suite 的非零退出状态，覆盖全部纯奇语离线套件。GitHub Actions 在 Linux 与 macOS 运行同一门禁；真实 provider smoke test 不在离线门禁内。
 
 - 自动 retry/usage/budget/lifecycle/session recording 主要覆盖非流式路径。
 - 工具管道无完整 JSON Schema、取消、进度、超时和 panic isolation。

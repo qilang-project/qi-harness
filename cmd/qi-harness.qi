@@ -105,8 +105,8 @@
 
 函数 执行测试说明(上下文值: 上下文) : 整数 {
     IO.打印行("Repository quality gate:");
-    IO.打印行("  ./run-offline-tests.sh");
-    IO.打印行("This command describes the gate; run it from the repository root to preserve its exit status.");
+    IO.打印行("  qi test tests");
+    IO.打印行("Run this command from the repository root to execute all pure-Qi test suites.");
     返回 0;
 }
 

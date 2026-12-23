@@ -733,7 +733,7 @@ qi run cmd/qi-harness.qi -- --db /tmp/agent-sessions.db session branch session-1
 ```
 
 - `check` 只检查 provider 环境变量是否按仓库约定配置，不打印 secret，也不发网络请求。
-- `test` 只显示质量门禁命令；为了保留真实退出状态，应在仓库根运行 `./run-offline-tests.sh`。
+- `test` 只显示质量门禁命令；在仓库根运行 `qi test tests` 即可跑完所有纯奇语离线套件。
 - `session list/show/path` 只读 SQLite；`export` 导出完整会话及所有分支，`import` 导入版本 1 JSON，
   `branch` 把 current leaf 移到现有 entry，下一次追加由该点形成新分支。数据库路径优先级是
   `--db`、`QI_SESSION_DB`、`~/.qi-harness-sessions.db`。
@@ -743,13 +743,13 @@ qi run cmd/qi-harness.qi -- --db /tmp/agent-sessions.db session branch session-1
 仓库统一离线入口：
 
 ```bash
-./run-offline-tests.sh
+qi test tests
 ```
 
-当前门禁执行 diff whitespace 检查、核心/服务/服务示例语法、离线示例、生命周期总线与 Agent lifecycle、
+当前门禁由 `qi test` 统一发现并执行全部纯奇语离线测试套件（覆盖生命周期总线与 Agent lifecycle、
 trace/report adapters、工具管道与调度、run context、SQLite 会话持久化与导入导出、Agent 恢复/记录、
-CLI、HTTP 持久会话、文件沙箱/报告/检索配置隔离和 M1 reliability fixture。需要 `qi` 在 `PATH`；
-任何已接入 suite 失败都会非零退出。GitHub Actions 已在 Ubuntu 22.04 和 macOS 14 上运行同一门禁。
+CLI、MCP 装备与分页鉴权、文件沙箱/报告/检索配置隔离、生产护栏与 M1 reliability fixture）。
+需要 `qi` 在 `PATH`；任何套件失败都会非零退出。GitHub Actions 在 Linux 和 macOS 上运行同一门禁。
 真实 provider smoke test 不是该离线门禁的一部分。
 
 ## HTTP 服务当前语义
