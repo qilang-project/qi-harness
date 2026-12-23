@@ -1,44 +1,43 @@
 # qi-harness
 
-LLM agent 框架，基于 [Martin Fowler — Harness Engineering](https://martinfowler.com/articles/harness-engineering.html) 模式。
+奇语（Qi）原生的 **LLM Agent 工程框架**，基于 Harness Engineering 模式构建。
 
-跟 `qi-cli`（命令行）/ `qi-web`（HTTP 服务）平级，专门给 LLM agent 开发场景：把模型调用包在**可观测 + 可重试 + 可评估**的外壳里。
+围绕模型调用提供完整生产闭环：**多模型适配、工具调用循环、图工作流编排（[qi-graph](https://github.com/qilang-project/qi-graph) 持久化）、MCP 客户端/服务端、沙箱文件工具、预算与安全护栏、结构化追踪与评估套件**。
 
-qi-harness `0.5.x` requires Qi `2026.09.12-2` or newer（qi 2.0 那一轮：`列出目录` 回字符串列表句柄、`JSON.取显示值`、放开的保留字）。CI and release preflight pin the exact Qi, qi-runtime, qi-gui, and qi-web commits used for this release and run compile/link probes for every required ABI family.
+## 安装与引入
+
+要求 Qi `2026.12.21-4` 及以上版本。在 `qi.toml` 中添加依赖：
+
+```toml
+[依赖]
+Harness = "https://github.com/qilang-project/qi-harness"
+```
+
+或使用包管理器：`qi 包 添加 Harness`。运行本地确定性测试套件：
+
+```bash
+qi test
+```
 
 ## 项目结构
 
-```
+```text
 qi-harness/
 ├── qi.toml            # 包配置
-├── Harness.qi         # 主入口（仅 re-export 模型/对话/工具/代理/追踪/事件/重试/技能/MCP客户端/MCP装备/运行上下文/工具上下文/会话存储）
-├── 模型.qi             # provider 抽象（OpenAI/Anthropic/DeepSeek/Moonshot/智谱/本地）+ 配置 builder
-├── 对话.qi             # 助手消息 + 工具调用解析
-├── 工具.qi             # Tool 定义 + 注册表 + 派发
-├── 代理.qi             # Agent loop（核心）— 自动 tool_call dispatch、只读缓存、生产护栏
-├── 链式.qi             # 模型配置 / 代理 的流式 Builder 接收器转发层（与自由函数等价）
-├── 追踪.qi             # event log（JSON 行，可挂 sink）+ OTLP 编码
-├── 跨度.qi             # 从生命周期事件流还原调用树（主循环零改动）
-├── 观测指标.qi         # Prometheus 指标（复用 qi-web 注册表；依赖 qi-web）
-├── 观测台.qi           # 实时看板：运行列表 + 瀑布图 + /metrics（依赖 qi-web）
-├── 重试.qi             # exponential backoff
-├── 评估.qi             # Eval harness — 跑测试用例 + 期望对比
-├── 循环.qi             # Loop engineering — 目标驱动递归循环：制造者→校验者→升级
-├── 文件工具.qi         # 文件系统工具（带沙箱 + 权限）：钉死根目录，挡绝对路径/.. 穿越/符号链接逃逸
-└── examples/
-    ├── deepseek测试.qi   # 单轮对话（简单问）
-    ├── deepseek工具.qi   # tool-using agent（天气 + 时间，含并行工具调用）
-    ├── deepseek流式.qi   # 流式输出
-    ├── deepseek流式工具.qi # 流式 + 工具：边流式吐字边自动调工具
-    ├── 带图问答.qi       # 带图问答（多模态；追问可引用历史里的图）
-    ├── 文件助手.qi       # 文件 agent：沙箱内读写 + 越界被拒
-    └── 循环_迭代标语.qi   # loop engineering：自动迭代直到验收通过/升级
-
-> 无 LLM 的确定性单元测试（并发派发 / 结构化输出 / 文件沙箱安全）在独立的
-> [`qi-test`](../qi-test) 项目里：`cd qi-test && ./跑测试.sh`
+├── Harness.qi         # 公共导出入口
+├── 模型.qi             # 多模型适配（OpenAI / Anthropic / DeepSeek / Moonshot / 智谱 / 本地）
+├── 对话.qi · 代理.qi   # 对话消息、Agent 主循环、只读工具缓存与护栏
+├── 工具.qi · 文件工具.qi # 工具注册派发、沙箱文件工具（防路径穿越/符号链接逃逸）
+├── 图.qi · 图工作流.qi # 基于 qi-graph 的持久化 DAG/工作流编排引擎
+├── MCP客户端.qi · MCP服务.qi · MCP装备.qi # MCP 协议客户端与服务端支持
+├── 链式.qi             # 链式 Builder 接收器方法
+├── 追踪.qi · 跨度.qi · 观测指标.qi · 观测台.qi # JSONL/OTLP 追踪、调用树、Prometheus 与实时看板
+├── 重试.qi · 评估.qi · 循环.qi # 指数退避、评估套件与目标驱动迭代循环
+├── tests/             # 原生 qi test 单元测试与集成测试
+└── examples/          # 单轮问答、工具调用、流式、多模态、图工作流与 MCP 示例
 ```
 
-> 📘 AI 辅助：本项目带 [`SKILL.md`](SKILL.md)，可作为 agent skill 安装，让 AI 助手准确生成 qi-harness 代码。
+> AI 编程辅助：本项目附带 [`SKILL.md`](SKILL.md)，也可通过 `qilang-project/qi` 插件市场直接安装。
 
 ## 核心 API
 
