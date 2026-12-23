@@ -843,4 +843,4 @@ Harness = "../qi-harness"          # 相对 qi.toml 所在目录；绝对路径�
 
 ## License
 
-MIT
+[MITNC-1.0 (MIT + NO CLAUDE License)](LICENSE)
