@@ -1,0 +1,80 @@
+// 联网搜索：只有响应里有搜索记录或来源才算成功
+包 主程序;
+
+导入 标准库.操作系统 作为 系统;
+导入 测试::{运行用例, 摘要并退出, 断言相等, 断言包含, 断言相等整数,
+    启动假服务, 假服务地址, 假服务排队响应, 假服务请求数, 假服务请求路径, 假服务请求头, 假服务末次请求体, 关闭假服务};
+导入 Harness::{内置联网搜索, 联网搜索, 搜索配置, 解析Responses搜索, 解析Gemini搜索, 解析网页搜索};
+
+函数 测_没搜过要失败() : 整数 {
+    // 真实案例：模型凭记忆作答，还自己说了没有联网
+    变量 凭记忆: 字符串 = 解析Responses搜索(`{"output":[{"type":"message","content":[{"type":"output_text","text":"作为模型无直接浏览器工具，股价约 30 美元","annotations":[]}]}]}`);
+    断言包含(凭记忆, "\"ok\":false", "没有搜索记录");
+    断言包含(凭记忆, "没有执行联网搜索", "说明原因");
+    断言相等整数(凭记忆.包含("30 美元"), 0, "不带上没有依据的数字");
+    断言包含(解析Responses搜索(`{"output":[{"type":"web_search_call","status":"failed"},{"type":"message","content":[{"type":"output_text","text":"约 30"}]}]}`), "\"ok\":false", "搜索失败也算没搜");
+    断言包含(解析Gemini搜索(`{"candidates":[{"content":{"parts":[{"text":"约 30"}]}}]}`), "\"ok\":false", "Gemini 没有依据");
+    返回 0;
+}
+
+函数 测_搜过才成功() : 整数 {
+    变量 文: 字符串 = 解析Responses搜索(`{"output":[{"type":"web_search_call","status":"completed"},{"type":"message","content":[{"type":"output_text","text":"收盘 31.2","annotations":[{"type":"url_citation","url":"https://a.example/x"}]}]}]}`);
+    断言包含(文, "\"ok\":true", "有搜索记录");
+    断言包含(文, "收盘 31.2", "正文");
+    断言包含(文, "https://a.example/x", "来源");
+    变量 双: 字符串 = 解析Gemini搜索(`{"candidates":[{"content":{"parts":[{"text":"金价 4518"}]},"groundingMetadata":{"webSearchQueries":["金价"],"groundingChunks":[{"web":{"uri":"https://g.example","title":"g"}}]}}]}`);
+    断言包含(双, "\"ok\":true", "Gemini 有依据");
+    断言包含(双, "https://g.example", "Gemini 来源");
+    变量 网: 字符串 = 解析网页搜索("tavily", `{"results":[{"title":"标题","url":"https://t.example","content":"内容"}]}`);
+    断言包含(网, "\"ok\":true", "网页搜索");
+    断言包含(网, "https://t.example", "网页来源");
+    断言包含(解析网页搜索("tavily", `{"results":[]}`), "\"ok\":false", "没有结果");
+    返回 0;
+}
+
+函数 测_异常响应() : 整数 {
+    对于 坏 在 ["", "<html>404</html>", "HTTP错误: 请求失败", `{"error":{"message":"bad key"}}`, `{"error":"bad"}`, "{}"] {
+        断言包含(解析Responses搜索(坏), "\"ok\":false", "Responses 拒绝: " + 坏);
+        断言包含(解析Gemini搜索(坏), "\"ok\":false", "Gemini 拒绝: " + 坏);
+        断言包含(解析网页搜索("searxng", 坏), "\"ok\":false", "网页拒绝: " + 坏);
+    }
+    返回 0;
+}
+
+函数 测_另配搜索服务不泄露密钥() : 整数 {
+    变量 服: 整数 = 启动假服务();
+    变量 址: 字符串 = 假服务地址(服);
+    断言包含(内置联网搜索("", "", "m", "问"), "未配置搜索端点", "没端点");
+    断言包含(内置联网搜索(址, "chat-secret", "", "问"), "未配置搜索模型", "没模型时报错，不偷偷换别的模型");
+    断言相等整数(假服务请求数(服), 0, "没发请求");
+
+    系统.设置环境变量("QI_SEARCH_ENDPOINT", 址);
+    系统.设置环境变量("QI_SEARCH_PROVIDER", "tavily");
+    断言包含(内置联网搜索("http://chat.example", "chat-secret", "m", "问"), "未配置搜索密钥", "不拿对话密钥顶替");
+    断言相等整数(假服务请求数(服), 0, "密钥没发出去");
+
+    系统.设置环境变量("QI_SEARCH_KEY", "search-key");
+    假服务排队响应(服, 200, "application/json", `{"results":[{"title":"t","url":"https://t.example","content":"c"}]}`);
+    断言包含(内置联网搜索("http://chat.example", "chat-secret", "m", "英特尔"), "\"ok\":true", "用搜索服务");
+    断言包含(假服务请求头(服, 0), "search-key", "带搜索密钥");
+    断言相等整数(假服务请求头(服, 0).包含("chat-secret"), 0, "不带对话密钥");
+    断言包含(假服务末次请求体(服), "英特尔", "查询内容");
+
+    系统.设置环境变量("QI_SEARCH_PROVIDER", "searxng");
+    假服务排队响应(服, 200, "application/json", `{"results":[{"title":"t","url":"https://s.example","content":"c"}]}`);
+    断言包含(内置联网搜索("", "", "", "A&B 股价"), "https://s.example", "SearXNG");
+    断言包含(假服务请求路径(服, 1), "A%26B", "特殊字符转义");
+    系统.设置环境变量("QI_SEARCH_PROVIDER", "");
+    系统.设置环境变量("QI_SEARCH_ENDPOINT", "");
+    系统.设置环境变量("QI_SEARCH_KEY", "");
+    关闭假服务(服);
+    返回 0;
+}
+
+函数 入口() {
+    运行用例("没搜过要失败", 测_没搜过要失败);
+    运行用例("搜过才成功", 测_搜过才成功);
+    运行用例("异常响应", 测_异常响应);
+    运行用例("另配搜索服务不泄露密钥", 测_另配搜索服务不泄露密钥);
+    摘要并退出();
+}
