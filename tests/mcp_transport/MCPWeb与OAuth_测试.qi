@@ -1,0 +1,134 @@
+// Harness.MCPWeb + Web.MCPOAuth + Harness.MCPOAuth客户端 联动测试
+包 主程序;
+
+导入 测试::{运行用例, 摘要并退出, 断言相等, 断言相等整数, 断言包含, 临时路径};
+导入 标准库.JSON 作为 J;
+导入 标准库.数据库;
+导入 标准库.文件 作为 文件;
+导入 标准库.字符串;
+导入 Web;
+导入 Harness.工具::{工具};
+导入 Harness.MCP服务::{MCP服务, 创建MCP服务, 服务注册工具, 关闭MCP服务};
+导入 Harness.MCPWeb::{挂载MCP服务路由};
+导入 Harness.MCPOAuth客户端::{计算PKCES256, 生成PKCE对, 构造OAuth授权链接};
+
+变量 _有效令牌: 字符串 = "";
+
+函数 加法工具(参文: 字符串) : 字符串 {
+    变量 o: 整数 = J.解码(参文);
+    如果 (o <= 0) { 返回 "0"; }
+    变量 和: 整数 = J.获取整数(o, "a") + J.获取整数(o, "b");
+    J.删除(o);
+    返回 整数转字符串(和);
+}
+
+函数 测_鉴权(上下文值: Web.上下文) : 布尔 {
+    变量 头: 字符串 = Web.请求头(上下文值, "Authorization").去空白();
+    返回 (非 _有效令牌.为空) 且 头 == ("Bearer " + _有效令牌);
+}
+
+函数 测_查用户(上下文值: Web.上下文) : 字符串 {
+    返回 `{"id":7,"email":"u@example.com","display_name":"Tester"}`;
+}
+
+函数 测_验登(邮箱: 字符串, 密码: 字符串) : 字符串 { 返回 ""; }
+函数 测_户有效(用户ID: 整数) : 布尔 { 返回 用户ID == 7; }
+函数 测_签发(用户ID: 整数, 客户端名: 字符串) : 字符串 {
+    _有效令牌 = "zt_oauth_demo_" + 整数转字符串(用户ID);
+    返回 _有效令牌;
+}
+
+函数 测_MCPWeb与OAuth联动() : 整数 {
+    // 1. 验证 MCPOAuth客户端 PKCE 生成与链接构造
+    断言相等(计算PKCES256("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", "客户端 PKCE S256 符合 RFC 7636");
+    变量 (校验码, 挑战码) = 生成PKCE对();
+    断言相等(计算PKCES256(校验码), 挑战码, "生成PKCE对 自洽");
+    变量 授权链: 字符串 = 构造OAuth授权链接("https://api.example.com/oauth/authorize", "cli_1", "https://cb.example.com/ok", 挑战码, "mcp", "st9");
+    断言包含(授权链, "code_challenge_method=S256", "授权链接包含 S256");
+    断言包含(授权链, "redirect_uri=https%3A%2F%2Fcb.example.com%2Fok", "授权链接正确 URL 编码回调");
+
+    // 2. 用 Harness.MCPWeb + Web.MCPOAuth 组装完整 OAuth 保护的 MCP 服务
+    变量 库路: 字符串 = 临时路径("harness_mcp_web", ".db");
+    延迟 { 变量 _ = 文件.删除(库路); }
+    变量 库: 整数 = 数据库.连接(库路);
+    延迟 数据库.关闭(库);
+
+    变量 服务: MCP服务 = 创建MCP服务("harness-demo", "0.7.1");
+    延迟 { 变量 _ = 关闭MCP服务(服务); }
+    服务 = 服务注册工具(服务, 新建 工具 {
+        名字: "add",
+        描述: "两数相加",
+        参数schema: `{"type":"object","properties":{"a":{"type":"integer"},"b":{"type":"integer"}},"required":["a","b"]}`,
+        处理: 加法工具,
+    });
+
+    _有效令牌 = "";
+    变量 应用值: Web.应用 = Web.创建应用()
+        .挂载MCPOAuth(新建 Web.MCPOAuth配置 {
+            库: 库,
+            Cookie密钥: "harness-test-secret",
+            哈希密钥: "harness-test-hash",
+            资源名称: "Harness Demo MCP",
+            资源路径: "/mcp",
+            默认范围: "mcp",
+            登录Cookie名: "",
+            权限说明: ["调用 add 工具"],
+            查当前用户: 测_查用户,
+            校验登录: 测_验登,
+            校验用户有效: 测_户有效,
+            签发令牌: 测_签发,
+        });
+    应用值 = 挂载MCP服务路由(应用值, 服务, "/mcp", 测_鉴权);
+
+    // 未认证 POST /mcp 返回 401 + WWW-Authenticate
+    变量 代理头: 字符串 = "Host: demo.example.com\r\nX-Forwarded-Proto: https";
+    变量 未认: Web.响应 = Web.处理请求(应用值, Web.创建请求带头部("POST", "/mcp", "", 代理头, `{"jsonrpc":"2.0","id":1,"method":"ping"}`));
+    断言相等整数(未认.状态码, 401, "未认证返回 401");
+    断言包含(未认.头部, "resource_metadata=\"https://demo.example.com/.well-known/oauth-protected-resource\"", "带 RFC 9728 发现头");
+
+    // 动态注册 -> 授权 -> PKCE 换令牌 -> 调 MCP initialize + tools/call add
+    变量 注响: Web.响应 = Web.处理请求(应用值, Web.创建请求("POST", "/oauth/register", "", `{"client_name":"HarnessClient","redirect_uris":["https://cb.example.com/ok"]}`));
+    断言相等整数(注响.状态码, 201, "动态注册成功");
+    变量 注Obj: 整数 = J.解码(注响.主体);
+    变量 客ID: 字符串 = J.获取字符串(注Obj, "client_id");
+    J.删除(注Obj);
+
+    变量 回调: 字符串 = "https://cb.example.com/ok";
+    变量 查: 字符串 = "response_type=code&client_id=" + 客ID + "&redirect_uri=" + Web.百分号编码(回调) + "&scope=mcp&state=s1&code_challenge=" + 挑战码 + "&code_challenge_method=S256";
+    变量 页: Web.响应 = Web.处理请求(应用值, Web.创建请求("GET", "/oauth/authorize", 查, ""));
+    变量 标位: 整数 = 字符串::查找(页.主体, `name="csrf_token" value="`);
+    变量 签尾: 字符串 = 字符串::子串从位置(页.主体, 标位 + 25);
+    变量 签值: 字符串 = 字符串::子串(签尾, 0, 字符串::查找(签尾, `"`));
+    变量 随位: 整数 = 页.头部.字节查找("zt_oauth_nonce=");
+    变量 随余: 字符串 = 字符串::子串从位置(页.头部, 随位);
+    变量 随C: 字符串 = 字符串::子串(随余, 0, 随余.字节查找(";"));
+
+    变量 准响: Web.响应 = Web.处理请求(应用值, Web.创建请求带头部("POST", "/oauth/authorize", "", "Cookie: " + 随C + "\r\nContent-Type: application/x-www-form-urlencoded",
+        "client_id=" + 客ID + "&redirect_uri=" + Web.百分号编码(回调) + "&scope=mcp&state=s1&code_challenge=" + 挑战码 + "&code_challenge_method=S256&csrf_token=" + 签值 + "&decision=approve"));
+    断言相等整数(准响.状态码, 302, "同意授权重定向");
+    变量 码位: 整数 = 字符串::查找(准响.头部, "code=");
+    变量 码段: 字符串 = 字符串::子串从位置(准响.头部, 码位 + 5);
+    变量 授码: 字符串 = 字符串::子串(码段, 0, 字符串::查找(码段, "&"));
+
+    变量 换响: Web.响应 = Web.处理请求(应用值, Web.创建请求带头部("POST", "/oauth/token", "", "Content-Type: application/x-www-form-urlencoded",
+        "grant_type=authorization_code&client_id=" + 客ID + "&code=" + 授码 + "&redirect_uri=" + Web.百分号编码(回调) + "&code_verifier=" + 校验码));
+    断言相等整数(换响.状态码, 200, "PKCE 换令牌成功");
+    变量 令Obj: 整数 = J.解码(换响.主体);
+    变量 访令: 字符串 = J.获取字符串(令Obj, "access_token");
+    J.删除(令Obj);
+
+    变量 认证头: 字符串 = "Authorization: Bearer " + 访令;
+    变量 初响: Web.响应 = Web.处理请求(应用值, Web.创建请求带头部("POST", "/mcp", "", 认证头, `{"jsonrpc":"2.0","id":1,"method":"initialize"}`));
+    断言相等整数(初响.状态码, 200, "initialize 返回 200");
+    断言包含(初响.主体, `"name":"harness-demo"`, "返回服务名");
+
+    变量 调响: Web.响应 = Web.处理请求(应用值, Web.创建请求带头部("POST", "/mcp", "", 认证头, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"add","arguments":{"a":17,"b":25}}}`));
+    断言相等整数(调响.状态码, 200, "tools/call 返回 200");
+    断言包含(调响.主体, "42", "通过 Web MCP 路由成功调用 Harness 工具返回 42");
+    返回 0;
+}
+
+函数 入口() {
+    运行用例("MCPWeb与OAuth2.1全链路联动", 测_MCPWeb与OAuth联动);
+    摘要并退出();
+}
