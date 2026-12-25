@@ -9,7 +9,7 @@
 [元数据]
 描述 = "qi-harness — LLM agent 框架，基于 Martin Fowler harness engineering 模式"
 作者 = "Qi Language Team"
-最低Qi版本 = "2026.12.24-6"
+最低Qi版本 = "2026.12.25-1"
 Qi源码基线 = "qi@63404ff + qi-runtime@1fd152f + qi-gui@ab75cf0"
 
 [依赖]
