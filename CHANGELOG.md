@@ -1,13 +1,29 @@
 # Changelog
 
-All notable changes to qi-harness are recorded here. The project follows semantic versioning, with the qualification that public APIs may still change during the `0.x` series. Breaking changes must be called out and accompanied by migration instructions.
+All notable changes to qi-harness are recorded here. The project follows semantic versioning. Breaking changes must be called out and accompanied by migration instructions.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-27
+
 需要含 `标准库.任务存储` 和 `大模型.流错误` 的 Qi 编译器（2026.12.24-3 之后的版本）。
+
+### Added
+
+- **领域门面**：`Harness.核心` / `Harness.可观测` / `Harness.MCP` / `Harness.编排`，源码与示例按主题分层，模块名不变。
+- **工具检索**：核心工具常驻，其余按需激活，减少随请求发送的工具定义；MCP 工具可延迟装备。
+- **声明式策略与钩子**：TOML 规则（拒绝 > 审批 > 允许）和代理级前置/后置钩子。
+- **规划模式**：先规划、审批后执行；普通代理可绑定并自动注入进度。
+- **文件检查点**：文件工具变更前自动快照，可回滚到任一检查点，二进制文件按字节恢复，外部修改会被识别为冲突。
+- **沙箱命令工具**：macOS Seatbelt / Linux bubblewrap，默认只读、断网、凭据目录不可读、60 秒超时。
+
+### Fixed
+
+- 事件总线并发订阅与发布时的段错误。
 
 ### Changed
 
+- **工具权限**：未标注风险的工具不再当作只读；显式标注为写入的工具需要审批回调。见 [MIGRATING.md](docs/MIGRATING.md)。
 - **联网搜索不再把凭记忆的回答当成搜索结果**：`内置联网搜索` 只有在响应里有搜索记录或来源网址时才返回 `ok:true`，否则返回 `ok:false` 和原因，不附那段文字。通义百炼改走 `/responses`，Gemini 改走原生接口，两者才会返回搜索依据。没配模型时直接报错，去掉了 `gpt-4o-mini` 兜底。
 - **流式失败返回原因**：`流式问` / `流式运行` 连不上时返回 `[harness] 模型请求失败: 原因`，以前是空串。原先用「回复为空」判断失败的代码，改用 `错误类别(回复) != 0`。密钥错误这类不会自己好的问题不再重试。
 - **追踪编号按任务保存**：每行日志带本次运行的编号（`trace`，另有 `run`），以前没调 `新追踪()` 时全是 `-`，调了则同时进行的对话会互相串号。`当前运行上下文` 和工具上下文同样按任务隔离。
@@ -232,7 +248,7 @@ All notable changes to qi-harness are recorded here. The project follows semanti
 
 ### Migration
 
-- See [MIGRATING.md](MIGRATING.md) before updating from `0.1.x` or when intentionally changing `public-api.txt`.
+- See [MIGRATING.md](docs/MIGRATING.md) before updating from `0.1.x` or when intentionally changing `public-api.txt`.
 
 ## [0.1.0]
 
