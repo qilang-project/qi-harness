@@ -1,6 +1,17 @@
 # Migrating qi-harness
 
-qi-harness is currently in the `0.x` series. Necessary API changes may occur before `1.0`, but each release must identify breaking changes here and in `CHANGELOG.md`.
+Each release identifies breaking changes here and in `CHANGELOG.md`.
+
+## Migrating to 1.0.0
+
+### Tool Permissions
+
+- A tool with no risk label is no longer treated as read-only. Label it with `添加只读工具`, `添加写工具` or `标注工具风险`.
+- A tool explicitly labelled as writing (risk `1`) needs an approval callback even when no autonomy level is set. Without one it returns `approval_denied`. The write tools from `装备文件工具` are exempt at that level, because `允许写` / `允许删除` already authorizes them; relabelling or replacing such a tool removes the exemption.
+
+### Policies
+
+`动作` and `默认` accept only `允许`, `审批` and `拒绝` (or `allow`, `ask`, `deny`). An unknown or missing `动作` now denies.
 
 ## Migrating to 0.5.0
 

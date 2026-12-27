@@ -8,7 +8,7 @@
 // 跑（需要 embeddings API）：
 //   QI_EMBED_URL="https://<...>/compatible-mode/v1" \
 //   QI_EMBED_KEY="sk-..." QI_EMBED_MODEL="text-embedding-v4" \
-//   qi run examples/检索_混合测.qi
+//   qi run examples/03_memory_and_rag/检索_混合测.qi
 
 包 主程序
 

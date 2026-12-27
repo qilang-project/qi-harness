@@ -6,7 +6,7 @@
 // 跑法（两个网关的地址和密钥从环境变量来，不写死在代码里）：
 //   export CPA_BASE_URL=…  CPA_API_KEY=…  CPA_MODEL=gemini-3.8-flash-high
 //   export T2M_BASE_URL=…  T2M_API_KEY=…  T2M_EMBED_MODEL=embeddinggemma:latest
-//   qi run examples/仓库问答.qi
+//   qi run examples/07_apps/仓库问答.qi
 // 少了任何一个就只打印说明并退出（所以它照样进得了「示例必须能编过」那道门禁）。
 //
 // 走一遍 Negro《Knowledge Graphs and LLMs in Action》的主干：

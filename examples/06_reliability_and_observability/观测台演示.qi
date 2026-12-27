@@ -1,7 +1,7 @@
 // 观测台演示 —— 一行起看板，边跑 agent 边在浏览器里看
 //
 //   export DEEPSEEK_API_KEY=...
-//   qi run examples/观测台演示.qi
+//   qi run examples/06_reliability_and_observability/观测台演示.qi
 //   浏览器打开 http://127.0.0.1:47123/
 //
 // 看板上会实时长出这次运行的瀑布图：哪一步慢、哪一步贵、哪个工具失败了。

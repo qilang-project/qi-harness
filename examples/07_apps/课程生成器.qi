@@ -10,7 +10,7 @@
 // 跑：在 qilang 根目录执行
 //   QI_RUNTIME_LIB=$PWD/qi-runtime/target/release/libqi_runtime.a \
 //   QI_PACKAGES_PATH=$PWD/qi_packages \
-//   ./target/release/qi run qi-harness/examples/课程生成器.qi
+//   ./target/release/qi run qi-harness/examples/07_apps/课程生成器.qi
 // 换主题/受众用环境变量 QI_TOPIC / QI_AUDIENCE / QI_MODULE 覆盖(须 ASCII 名)。
 // 例: QI_TOPIC="复利计算" QI_AUDIENCE="大人" ... ./target/release/qi run ...
 

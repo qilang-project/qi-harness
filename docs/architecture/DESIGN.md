@@ -12,7 +12,7 @@ It covers capabilities intentionally deferred by the current implementation:
 - staged physical package separation without breaking existing `Harness` imports
 - governed release automation for the `0.x` line
 
-This is an implementation specification. `更新计划.md` remains the delivery tracker.
+This is an implementation specification. [`roadmap.md`](roadmap.md) remains the delivery tracker.
 
 ## Principles
 

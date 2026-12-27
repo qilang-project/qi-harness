@@ -2,7 +2,7 @@
 //
 // 跑（本地 ollama）：
 //   QI_CHAT_URL="http://localhost:11434/v1" QI_CHAT_KEY="ollama" QI_CHAT_MODEL="qwen3.5" \
-//   qi run examples/评估_裁判.qi
+//   qi run examples/06_reliability_and_observability/评估_裁判.qi
 
 包 主程序
 

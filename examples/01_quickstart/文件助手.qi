@@ -3,7 +3,7 @@
 // agent 只能在指定沙箱根目录内读写，越界(绝对路径 / .. 穿越 / 符号链接逃逸)一律被工具层挡掉。
 // 权限按需放开：本例 允许写 + 允许删除；不调 允许删除 则模型连「删除文件」工具都看不到。
 //
-// 跑：QI_LLM_KEY=sk-... qi run examples/文件助手.qi
+// 跑：QI_LLM_KEY=sk-... qi run examples/01_quickstart/文件助手.qi
 //   换 provider：QI_LLM_BASE=... QI_LLM_MODEL=... QI_LLM_KEY=... qi run ...
 
 包 主程序

@@ -5,9 +5,9 @@
 //   单字兜底召回，bigram 提供短语区分度；标点/空白打断 bigram。
 //   ASCII 字母数字连成小写词（型号代号 QX-9000 精确必中）。
 // 纯本地、零依赖、无需网络/密钥，直接跑：
-//   qi run examples/词法索引_中文.qi
+//   qi run examples/03_memory_and_rag/词法索引_中文.qi
 //
-// 想看「同义不同词」怎么用向量补上 BM25 的漏 → examples/检索_混合测.qi（需 embeddings key）。
+// 想看「同义不同词」怎么用向量补上 BM25 的漏 → examples/03_memory_and_rag/检索_混合测.qi（需 embeddings key）。
 
 包 主程序
 

@@ -4,8 +4,8 @@
 // 第二次跑：回忆 命中 → 展示 带记忆运行 将注入提示词的记忆块
 //
 // 跑（连跑两次看差异）：
-//   qi run examples/记忆示例.qi
-//   qi run examples/记忆示例.qi
+//   qi run examples/03_memory_and_rag/记忆示例.qi
+//   qi run examples/03_memory_and_rag/记忆示例.qi
 // 想重来：rm /tmp/qi记忆示例.db
 
 包 主程序

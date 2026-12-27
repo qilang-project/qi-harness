@@ -1,7 +1,7 @@
 // 常驻工示例 —— 让 agent 主动开口
 //
 // 跑法（零 API 成本，不联网、不调模型）：
-//   QI_RUNTIME_LIB=<runtime.a> qi run examples/常驻工示例.qi
+//   QI_RUNTIME_LIB=<runtime.a> qi run examples/04_workflow_and_agents/常驻工示例.qi
 //
 // 演示四件事：
 //   ① 出口：一份消息扇出给多个接收者

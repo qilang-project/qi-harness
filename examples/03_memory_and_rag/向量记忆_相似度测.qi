@@ -1,7 +1,7 @@
 // 向量记忆 余弦相似度 确定性自测（无需 API key）—— 验证核心数学 + 模块编译。
 // 语义记住/语义回忆 的完整闭环需 embeddings API，见 向量记忆_语义检索.qi。
 //
-// 跑：qi run examples/向量记忆_相似度测.qi
+// 跑：qi run examples/03_memory_and_rag/向量记忆_相似度测.qi
 
 包 主程序
 

@@ -1,6 +1,6 @@
 // 可评估 确定性自测（无需 LLM）：包含/精确/正则 三种打分器 + JSON 加载 + 基线回归。
 // LLM 裁判（方式 3）见 评估_裁判.qi（需 LLM）。
-// 跑：qi run examples/评估_打分测.qi
+// 跑：qi run examples/06_reliability_and_observability/评估_打分测.qi
 
 包 主程序
 

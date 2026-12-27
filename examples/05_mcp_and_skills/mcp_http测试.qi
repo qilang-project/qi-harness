@@ -4,7 +4,7 @@
 //   npx @playwright/mcp@latest --port 43526
 //
 // 然后运行本文件：
-//   ../target/debug/qi run examples/mcp_http测试.qi
+//   ../target/debug/qi run examples/05_mcp_and_skills/mcp_http测试.qi
 
 包 主程序
 

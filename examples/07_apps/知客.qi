@@ -14,8 +14,8 @@
 // 跑（交互，输入空行退出）：
 //   QI_CHAT_URL=... QI_CHAT_KEY=... QI_CHAT_MODEL=gpt-5.5 \
 //   QI_EMBED_URL=http://localhost:11434/v1/embeddings QI_EMBED_KEY=ollama QI_EMBED_MODEL=nomic-embed-text \
-//   qi run examples/知客.qi
-// 或批处理：printf '问题1\n问题2\n\n' | qi run examples/知客.qi
+//   qi run examples/07_apps/知客.qi
+// 或批处理：printf '问题1\n问题2\n\n' | qi run examples/07_apps/知客.qi
 
 包 主程序
 

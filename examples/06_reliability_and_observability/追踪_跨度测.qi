@@ -1,5 +1,5 @@
 // 可观测 自测：转义引号（修的真 bug）+ span 计时 + trace_id。
-// 跑：qi run examples/追踪_跨度测.qi
+// 跑：qi run examples/06_reliability_and_observability/追踪_跨度测.qi
 
 包 主程序
 

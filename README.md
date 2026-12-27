@@ -21,13 +21,13 @@ qi test tests
 
 ## 快速开始（纯链式 Builder）
 
-推荐使用领域门面 `Harness.核心`（原聚合入口 `导入 Harness::{...}` 在 `0.x` 保持完全兼容）：
+推荐使用领域门面 `Harness.核心`（原聚合入口 `导入 Harness::{...}` 保持完全兼容）：
 
 ```qi
 包 示例
 
 导入 标准库.输入输出 作为 IO
-导入 标准库.系统
+导入 标准库.操作系统 作为 系统
 导入 Harness.核心::{大模型, 创建代理}
 
 函数 我的天气函数(参数JSON: 字符串): 字符串 {
@@ -87,16 +87,16 @@ qi test tests
 ```text
 qi-harness/
 ├── qi.toml                  # 包配置（版本 1.0.0，源码目录映射）
-├── Harness.qi               # 0.x 兼容聚合导出入口
+├── Harness.qi               # 兼容聚合导出入口
 ├── SKILL.md                 # AI 编程辅助技能说明
 ├── CHANGELOG.md             # 版本变更日志
 ├── src/
 │   ├── core/                # 模型、对话、工具、受控工具、代理、链式、重试、预算、上下文
 │   ├── runtime/             # 并发安全生命周期总线、运行上下文、运行日志、可靠流、出站安全
-│   ├── guardrails/          # 分级自治权限、验收器、注入/PII 护栏、意图与多模型路由
+│   ├── guardrails/          # 分级自治权限、声明式策略与钩子、规划模式、验收器、注入/PII 护栏、意图与多模型路由
 │   ├── memory/              # 词法记忆、向量语义记忆、SQLite 树形持久会话
 │   ├── workflow/            # 有向图检查点/HITL、循环工程、多代理、子代理、常驻调度
-│   ├── tools/               # 沙箱文件工具、联网搜索、多模态、技能库、文档与混合检索
+│   ├── tools/               # 沙箱文件工具、文件检查点、沙箱命令工具、联网搜索、多模态、技能库、文档与混合检索
 │   ├── mcp/                 # MCP stdio/HTTP 客户端、OAuth、资源/提示装备与服务端
 │   ├── observability/       # JSONL/OTLP 追踪、调用跨度树、运行报告与评估套件
 │   ├── facades/             # 领域门面（核心 / 可观测 / MCP / 编排）
@@ -104,7 +104,6 @@ qi-harness/
 ├── cmd/                     # 最小开发者 CLI（环境诊断与 SQLite 会话查看/导入导出）
 ├── docs/                    # 架构设计、API 矩阵、模式目录、MCP 与嵌入指南
 ├── examples/                # 按 7 大主题分类的可运行示例与完整应用
-├── scripts/                 # 文档一致性与工程门禁检查脚本
 └── tests/                   # 纯奇语离线单元测试与集成测试套件
 ```
 
@@ -127,8 +126,8 @@ qi-harness/
 # 运行离线测试套件
 qi test tests
 
-# 运行文档与导出一致性检查
-python3 scripts/check_docs.py
+# 只运行文档与导出一致性检查
+qi test tests/docs
 
 # 开发者 CLI（环境检查与 SQLite 会话查看）
 qi run cmd/qi-harness.qi -- check

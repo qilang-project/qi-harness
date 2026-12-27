@@ -1,7 +1,7 @@
 // 上下文窗口管理 确定性自测（无需 LLM）—— 用 设置历史JSON 种入历史，
 // 验证 历史令牌估算 / 滑窗裁剪（保留 system + 最近 N）。
 //
-// 跑：qi run examples/上下文_滑窗测.qi
+// 跑：qi run examples/03_memory_and_rag/上下文_滑窗测.qi
 
 包 主程序
 

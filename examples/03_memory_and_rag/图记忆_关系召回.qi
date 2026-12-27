@@ -5,7 +5,7 @@
 //
 // 跑之前要有 qi-graph（包名 Graph）+ qi-kv（包名 KV）——
 // 它们只被 Harness.图记忆 这一个模块用到，不碰这个模块的程序不受影响。
-//   qi run examples/图记忆_关系召回.qi
+//   qi run examples/03_memory_and_rag/图记忆_关系召回.qi
 包 主程序
 
 导入 标准库.输入输出 作为 IO

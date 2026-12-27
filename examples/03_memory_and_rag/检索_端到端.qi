@@ -4,7 +4,7 @@
 // 跑（需要 embeddings + chat API）：
 //   QI_EMBED_URL="https://<...>/compatible-mode/v1" QI_EMBED_KEY="sk-..." \
 //   QI_CHAT_URL="https://<...>/compatible-mode/v1" QI_CHAT_KEY="sk-..." QI_CHAT_MODEL="qwen3.7-plus" \
-//   qi run examples/检索_端到端.qi
+//   qi run examples/03_memory_and_rag/检索_端到端.qi
 
 包 主程序
 

@@ -7,7 +7,7 @@
 //   QI_EMBED_URL="https://<...>/compatible-mode/v1/embeddings" \
 //   QI_EMBED_KEY="sk-..." \
 //   QI_EMBED_MODEL="text-embedding-v4" \
-//   qi run examples/向量记忆_语义检索.qi
+//   qi run examples/03_memory_and_rag/向量记忆_语义检索.qi
 
 包 主程序
 

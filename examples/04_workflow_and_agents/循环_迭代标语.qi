@@ -4,7 +4,7 @@
 // 直到校验者验收通过（或升级/超限）。本例让「文案 agent」反复打磨一句标语，
 // 「验收 agent」按硬约束(字数/必含词/卖点)判定，循环自动收敛。
 //
-// 跑：QI_LLM_KEY=sk-... qi run examples/循环_迭代标语.qi
+// 跑：QI_LLM_KEY=sk-... qi run examples/04_workflow_and_agents/循环_迭代标语.qi
 //   也可换 provider：QI_LLM_BASE=http://127.0.0.1:11434/v1 QI_LLM_MODEL=qwen2.5 QI_LLM_KEY=ollama qi run ...
 
 包 主程序

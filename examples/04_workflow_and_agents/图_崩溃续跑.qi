@@ -5,8 +5,8 @@
 //
 // 跑法（两趟 qi run，模拟真崩溃 —— 第一趟进程真的以退出码 1 死掉）：
 //   DB=/tmp/qi_图崩溃_$RANDOM.db
-//   QI_GRAPH_DB=$DB QI_PHASE=1 qi run examples/图_崩溃续跑.qi   # A、B 完成落库，进 C 时崩
-//   QI_GRAPH_DB=$DB QI_PHASE=2 qi run examples/图_崩溃续跑.qi   # 同一 run_id 续跑：跳过 A、B，
+//   QI_GRAPH_DB=$DB QI_PHASE=1 qi run examples/04_workflow_and_agents/图_崩溃续跑.qi   # A、B 完成落库，进 C 时崩
+//   QI_GRAPH_DB=$DB QI_PHASE=2 qi run examples/04_workflow_and_agents/图_崩溃续跑.qi   # 同一 run_id 续跑：跳过 A、B，
 //                                                              # 补完 C、D，并断言 exactly-once
 // 期望：两趟合计 A/B/C/D 各执行 1 次（A、B 不重放）；重复恢复直接返回终态、计数不变。
 

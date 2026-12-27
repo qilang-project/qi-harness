@@ -5,7 +5,7 @@
 // sampling/createMessage 回调我们的 Qi 处理函数——验证双向通路端到端畅通。
 //
 // 运行（无需任何 API 密钥）：
-//   cd qi-harness && ../target/debug/qi run examples/mcp_采样.qi
+//   cd qi-harness && ../target/debug/qi run examples/05_mcp_and_skills/mcp_采样.qi
 
 包 主程序
 

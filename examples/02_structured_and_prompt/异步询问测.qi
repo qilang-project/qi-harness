@@ -5,7 +5,7 @@
 //
 // 跑：
 //   QI_CHAT_URL="https://.../v1" QI_CHAT_KEY="sk-..." QI_CHAT_MODEL="qwen3.7-plus" \
-//   qi run examples/异步询问测.qi
+//   qi run examples/02_structured_and_prompt/异步询问测.qi
 包 主程序
 
 导入 标准库.输入输出 作为 IO

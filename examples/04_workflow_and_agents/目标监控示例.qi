@@ -3,7 +3,7 @@
 // 建目标 + 3 个里程碑，完成 2 个 → 进度≈0.67、未达成；再完成最后一个 → 达成。
 // 全程确定性纯计算，无网络、无 API key。
 //
-// 跑：qi run examples/目标监控示例.qi
+// 跑：qi run examples/04_workflow_and_agents/目标监控示例.qi
 
 包 主程序
 

@@ -13,7 +13,7 @@
 // 时间：程序只把「现在」作为事实塞进系统提示，相对时间推理交给 LLM。
 //
 // 跑：
-//   QI_LLM_KEY=sk-... qi run examples/自然语言待办.qi
+//   QI_LLM_KEY=sk-... qi run examples/07_apps/自然语言待办.qi
 //   QI_LLM_BASE=http://127.0.0.1:11434/v1 QI_LLM_MODEL=qwen2.5 QI_LLM_KEY=ollama qi run ...
 
 包 主程序
@@ -209,7 +209,7 @@
     变量 密钥: 字符串 = 系统.获取环境变量("QI_LLM_KEY")
     如果 (字符串::字节长度(密钥) == 0) {
         IO.打印行("未设 QI_LLM_KEY，无法连接大模型。")
-        IO.打印行("用法: QI_LLM_KEY=sk-... qi run examples/自然语言待办.qi")
+        IO.打印行("用法: QI_LLM_KEY=sk-... qi run examples/07_apps/自然语言待办.qi")
         返回
     }
     G密钥 = 密钥

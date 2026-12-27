@@ -5,7 +5,7 @@
 // tools/call 调用它。
 //
 // 编译成可执行文件（stdout 干净，只走 JSON-RPC）：
-//   QI_PACKAGES_PATH=/abs/qi_packages qi compile examples/MCP服务示例.qi -o /tmp/mcp服务示例
+//   QI_PACKAGES_PATH=/abs/qi_packages qi compile examples/05_mcp_and_skills/MCP服务示例.qi -o /tmp/mcp服务示例
 // 运行（前台阻塞，读 stdin JSON-RPC）：
 //   /tmp/mcp服务示例
 // 或直接手测：

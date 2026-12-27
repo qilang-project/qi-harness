@@ -5,7 +5,7 @@
 // 模型走本机 ollama（零 API 费用、数据不出内网）。
 //
 // 跑：QI_LLM_BASE=http://127.0.0.1:11434/v1 QI_LLM_KEY=ollama QI_LLM_MODEL=ornith \
-//     qi run examples/家电门店助手.qi
+//     qi run examples/07_apps/家电门店助手.qi
 // 换模型/换云端 provider 只改这三个环境变量。
 
 包 主程序

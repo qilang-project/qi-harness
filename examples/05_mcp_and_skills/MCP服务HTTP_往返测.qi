@@ -5,7 +5,7 @@
 // initialize → tools/list → tools/call → DELETE。任何标准 MCP 客户端（Claude Desktop、
 // MCP Inspector、别的 agent）也能连同一个地址。
 //
-// 跑：qi run examples/MCP服务HTTP_往返测.qi        （离线，不需要模型密钥）
+// 跑：qi run examples/05_mcp_and_skills/MCP服务HTTP_往返测.qi        （离线，不需要模型密钥）
 
 包 主程序
 

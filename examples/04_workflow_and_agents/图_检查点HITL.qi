@@ -1,6 +1,6 @@
 // 断点续跑 + Human-in-the-loop 确定性自测（无需 LLM）。
 // 流程：问(发起中断等人工) → 处理(消费人工回复) → 终点
-// 跑：qi run examples/图_检查点HITL.qi
+// 跑：qi run examples/04_workflow_and_agents/图_检查点HITL.qi
 
 包 主程序
 

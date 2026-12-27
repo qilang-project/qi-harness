@@ -5,9 +5,9 @@
 // 互操作。
 //
 // 前置：先把服务端编译成可执行文件
-//   QI_PACKAGES_PATH=/abs/qi_packages qi compile examples/MCP服务示例.qi -o /tmp/mcp服务示例
+//   QI_PACKAGES_PATH=/abs/qi_packages qi compile examples/05_mcp_and_skills/MCP服务示例.qi -o /tmp/mcp服务示例
 // 运行本测（server 命令默认 /tmp/mcp服务示例，可用环境变量 MCP_SERVER_BIN 覆盖）：
-//   QI_PACKAGES_PATH=/abs/qi_packages qi run examples/MCP服务_往返测.qi
+//   QI_PACKAGES_PATH=/abs/qi_packages qi run examples/05_mcp_and_skills/MCP服务_往返测.qi
 
 包 主程序
 

@@ -5,7 +5,7 @@
 //   - 模型决定调工具时，流式运行 自动派发本地工具 + 回写结果 + 流式续传
 //   - 工具调用阶段会注入 `[调用工具 …]` 提示行，让你看到它在用工具
 //
-// 跑：QI_LLM_KEY=sk-... qi run examples/deepseek流式工具.qi
+// 跑：QI_LLM_KEY=sk-... qi run examples/01_quickstart/deepseek流式工具.qi
 //   换 provider：QI_LLM_BASE=http://127.0.0.1:11434/v1 QI_LLM_MODEL=qwen2.5 QI_LLM_KEY=ollama qi run ...
 
 包 主程序

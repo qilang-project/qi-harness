@@ -1,5 +1,5 @@
 // 可重试 确定性自测（无需 LLM）：错误分类 + 智能重试 + 熔断器状态机。
-// 跑：qi run examples/重试_熔断测.qi
+// 跑：qi run examples/06_reliability_and_observability/重试_熔断测.qi
 
 包 主程序
 

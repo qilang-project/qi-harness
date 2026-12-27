@@ -2,7 +2,7 @@
 // 随后由 qi-harness 读取图拓扑并动态执行（支持离线演示，不依赖外部模型密钥）。
 //
 // 运行方式（仓库根目录）：
-//   qi run qi-harness/examples/图工作流示例.qi
+//   qi run qi-harness/examples/04_workflow_and_agents/图工作流示例.qi
 包 主程序;
 
 导入 标准库.输入输出 作为 IO;

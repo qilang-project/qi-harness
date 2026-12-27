@@ -1,7 +1,7 @@
 // 运行报告 —— 跑几步（LLM + 本地），导出「哪几步、各花多少 token、总成本、哪步慢」的报告。
 //
 // 跑（可配合磁带 QI_LLM_RECORD / QI_LLM_REPLAY）：
-//   QI_CHAT_URL=.. QI_CHAT_KEY=.. QI_CHAT_MODEL=.. qi run examples/运行报告测.qi
+//   QI_CHAT_URL=.. QI_CHAT_KEY=.. QI_CHAT_MODEL=.. qi run examples/06_reliability_and_observability/运行报告测.qi
 
 包 主程序
 

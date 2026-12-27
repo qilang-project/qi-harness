@@ -3,10 +3,10 @@
 // 录制（真调 API + 建基线）：
 //   QI_LLM_RECORD=1 QI_LLM_TAPE=/tmp/eval_tape.json \
 //   EVAL_BASELINE=/tmp/eval_baseline.json \
-//   QI_CHAT_URL=.. QI_CHAT_KEY=.. QI_CHAT_MODEL=.. qi run examples/评估套件测.qi
+//   QI_CHAT_URL=.. QI_CHAT_KEY=.. QI_CHAT_MODEL=.. qi run examples/06_reliability_and_observability/评估套件测.qi
 // 回放（CI 里跑，两次分数完全一致）：
 //   QI_LLM_REPLAY=1 QI_LLM_TAPE=/tmp/eval_tape.json \
-//   EVAL_BASELINE=/tmp/eval_baseline.json ... qi run examples/评估套件测.qi
+//   EVAL_BASELINE=/tmp/eval_baseline.json ... qi run examples/06_reliability_and_observability/评估套件测.qi
 //
 // 门禁返回 1（回归）时 CI 应 exit 非 0（可用 标准库.进程 的 退出）。
 

@@ -300,7 +300,7 @@ ${实际}
 
 // ===== 数据集驱动评估 + 基线门禁（可 CI 化）=====
 //
-// 用法（配合 LLM 磁带，见 examples/磁带测.qi / 评估套件测.qi）：
+// 用法（配合 LLM 磁带，见 examples/06_reliability_and_observability/磁带测.qi / 评估套件测.qi）：
 //   1. 真跑一次录磁带：QI_LLM_RECORD=1 QI_LLM_TAPE=t.json qi run eval.qi
 //      —— 同时 基线门禁 发现基线文件不存在，自动建立基线（写 JSON）。
 //   2. 之后 CI 里回放：QI_LLM_REPLAY=1 QI_LLM_TAPE=t.json qi run eval.qi
