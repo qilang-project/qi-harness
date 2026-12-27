@@ -6,7 +6,7 @@ All notable changes to qi-harness are recorded here. The project follows semanti
 
 ### Added
 
-- 本地嵌入模型：嵌入端点可写 `local://multilingual` 或 `local://english`，`qi-harness model install <名>` 安装；需要含 `标准库.本地嵌入` 的 Qi。
+- 本地嵌入模型：嵌入端点可写 `local://multilingual` 或 `local://english`，`qi-harness model install <名>` 安装；需要 Qi 2026.12.28-1。
 - `重算向量`、`搜索向量`、`嵌入查询`、`嵌入模型标识`、`语义记住带模型向量`。
 - `取消订阅生命周期事件`（及 `按总线` 版本）：按订阅编号取消单个订阅。
 
