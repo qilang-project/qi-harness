@@ -55,7 +55,7 @@ qi-harness 内置 MCP（Model Context Protocol）客户端，可把外部 MCP se
 | `装备MCP提示(代理值, 描述符)` | 每个 prompt 一个 `prompt_<name>`；参数 = prompts/list 声明的 arguments（全字符串，required 照搬） | prompts/get，`messages[]` 拼成 `role: 文本`（content 对象/数组都认） |
 
 - 只透传 prompt 声明过的参数，注入的内部键不外泄；prompt 名做 ASCII 安全化（`[A-Za-z0-9_-]` 以外换 `_`，最长 48）。
-- 多台 server：同一描述符复用同一槽位；工具名撞了加 `_2` / `_3` 后缀（`装备MCP` 本身对撞名是「后注册覆盖」，这里的名字是我们起的，能避就避）。槽位上限 16 个连接。
+- 多台 server：工具名撞了加 `_2` / `_3` 后缀（`装备MCP` 本身对撞名是「后注册覆盖」，这里的名字是我们起的，能避就避）。
 - 离线断言：`tests/mcp_equip/MCP装备_测试.qi` 与 `tests/mcp_transport/MCP分页与鉴权_测试.qi`（纯奇语进程内 `qi-test` 假服务，零外部依赖）。
 
 ## 入站能力（Server → Client，双向，仅 stdio）

@@ -162,7 +162,7 @@ qi-harness 支持 [agentskills.io](https://agentskills.io/specification) 规范�
 代理值 = 装备技能库(代理值, "/Users/x/.agents/skills");   // 支持嵌套子目录递归发现（最多 3 层），保留原系统提示
 代理值 = 装备默认技能库(代理值);                          // 自动扫描 ~/.codex/skills、~/.claude/skills、~/.agents/skills 与项目 .claude/.agents/skills
 // 扩展字段与规范校验：技能许可证(s) / 技能兼容性(s) / 技能元数据JSON(s) / 技能库元数据JSON(代理, 名) / 校验技能规范(s, 目录名)
-// 关闭代理 时自动回收技能槽位（上限 16 并发代理槽位，支持复用），也可显式 释放技能库(代理值)
+// 关闭代理 时自动回收技能库，也可显式 释放技能库(代理值)
 ```
 
 装备后代理多两个本地工具（ASCII 名）：`load_skill {"name"}` 返回正文 + 技能目录内资源文件清单 + allowed-tools 建议，同一技能第二次只回「已加载过」；`read_skill_file {"name","path"}` 只读技能目录内相对路径，拒绝绝对路径 / `~` / `..`，超 256KB 截断并注明。`allowed-tools` 同时支持空格/逗号分隔与 YAML 多行列表（`- Read`）。
