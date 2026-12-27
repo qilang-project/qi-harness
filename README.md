@@ -1,6 +1,6 @@
 # qi-harness
 
-奇语（Qi）原生的 **LLM Agent 工程框架**（`v0.7.1`），基于 Harness Engineering 思路构建。
+奇语（Qi）原生的 **LLM Agent 工程框架**（`v1.0.0`），基于 Harness Engineering 思路构建。
 
 围绕模型调用提供完整生产闭环：**多模型原生适配（OpenAI / Anthropic / Gemini / DeepSeek）、链式 Agent 循环与生产护栏、MCP 客户端/服务端、三路记忆与混合检索、有向图检查点/HITL 编排、预算与重试熔断、结构化追踪与评估套件**。
 
@@ -86,7 +86,7 @@ qi test tests
 
 ```text
 qi-harness/
-├── qi.toml                  # 包配置（版本 0.7.1，源码目录映射）
+├── qi.toml                  # 包配置（版本 1.0.0，源码目录映射）
 ├── Harness.qi               # 0.x 兼容聚合导出入口
 ├── SKILL.md                 # AI 编程辅助技能说明
 ├── CHANGELOG.md             # 版本变更日志

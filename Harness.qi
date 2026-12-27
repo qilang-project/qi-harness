@@ -17,6 +17,7 @@
 公开 导入 Harness.模型;
 公开 导入 Harness.对话;
 公开 导入 Harness.工具;
+公开 导入 Harness.工具检索;
 公开 导入 Harness.受控工具;
 公开 导入 Harness.代理;
 公开 导入 Harness.链式;
@@ -24,6 +25,11 @@
 
 // ── 2. 护栏、路由与多模态工具 ─────────────────────────────────────
 公开 导入 Harness.权限;
+公开 导入 Harness.策略;
+公开 导入 Harness.规划模式;
+公开 导入 Harness.文件检查点;
+公开 导入 Harness.执行器;
+公开 导入 Harness.命令工具;
 公开 导入 Harness.验收;
 公开 导入 Harness.意图;
 公开 导入 Harness.路由;
