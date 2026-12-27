@@ -4,6 +4,14 @@ All notable changes to qi-harness are recorded here. The project follows semanti
 
 ## [Unreleased]
 
+### Added
+
+- `取消订阅生命周期事件`（及 `按总线` 版本）：按订阅编号取消单个订阅。
+
+### Changed
+
+- 报告适配器与工具槽位改用捕获变量的闭包，删去成组的编号回调函数；报告适配器不再限 16 个。
+
 ## [1.0.0] - 2026-12-27
 
 需要含 `标准库.任务存储` 和 `大模型.流错误` 的 Qi 编译器（2026.12.24-3 之后的版本）。
