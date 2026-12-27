@@ -1,0 +1,13 @@
+// Harness.核心 — 最小核心闭环门面（无外部包依赖）
+// 适合只需要「模型配置 + 代理循环 + 工具 + 护栏 + 链式 + 重试/预算/上下文」的场景。
+
+包 Harness;
+
+公开 导入 Harness.模型;
+公开 导入 Harness.对话;
+公开 导入 Harness.工具;
+公开 导入 Harness.代理;
+公开 导入 Harness.链式;
+公开 导入 Harness.重试;
+公开 导入 Harness.预算;
+公开 导入 Harness.上下文;

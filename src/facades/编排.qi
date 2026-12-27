@@ -1,0 +1,16 @@
+// Harness.编排 — 控制流与多智能体编排聚合门面
+// 持久化图工作流依赖 Graph + KV，请按需单独导入 Harness.图工作流。
+
+包 Harness;
+
+公开 导入 Harness.图;
+公开 导入 Harness.循环;
+公开 导入 Harness.多代理;
+公开 导入 Harness.子代理;
+公开 导入 Harness.并行;
+公开 导入 Harness.递归分解;
+公开 导入 Harness.长时程;
+公开 导入 Harness.目标监控;
+公开 导入 Harness.优先级;
+公开 导入 Harness.排期;
+公开 导入 Harness.常驻工;

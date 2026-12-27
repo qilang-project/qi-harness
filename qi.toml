@@ -4,7 +4,20 @@
 入口 = "Harness.qi"
 
 [源码]
-目录 = ["."]
+目录 = [
+    ".",
+    "src/core",
+    "src/runtime",
+    "src/guardrails",
+    "src/memory",
+    "src/workflow",
+    "src/tools",
+    "src/mcp",
+    "src/observability",
+    "src/facades",
+    "src/extensions/web",
+    "src/extensions/graph",
+]
 
 [元数据]
 描述 = "qi-harness — LLM agent 框架，基于 Martin Fowler harness engineering 模式"

@@ -1,0 +1,9 @@
+// Harness.MCP — MCP 客户端、OAuth、资源/提示装备与服务端聚合门面
+// 依赖 Web 包的 MCPWeb 请按需单独导入 Harness.MCPWeb。
+
+包 Harness;
+
+公开 导入 Harness.MCP客户端;
+公开 导入 Harness.MCPOAuth客户端;
+公开 导入 Harness.MCP装备;
+公开 导入 Harness.MCP服务;

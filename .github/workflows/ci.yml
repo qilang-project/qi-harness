@@ -12,6 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check docs, exports, and repo hygiene
+        run: python3 scripts/check_docs.py
+
       - uses: qilang-project/qi/.github/actions/setup-qi@main
         with:
           version: latest
