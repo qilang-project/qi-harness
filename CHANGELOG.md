@@ -4,6 +4,10 @@ All notable changes to qi-harness are recorded here. The project follows semanti
 
 ## [Unreleased]
 
+### Added
+
+- `启用语义记忆`（链式 `.语义记忆`）：`带记忆运行` 除关键词外也按意思召回；可选，嵌入不可用时只用关键词。
+
 ## [1.1.0] - 2026-12-28
 
 ### Added
