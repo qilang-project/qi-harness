@@ -4,6 +4,8 @@ All notable changes to qi-harness are recorded here. The project follows semanti
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
 ### Added
 
 - 本地嵌入模型：嵌入端点可写 `local://multilingual` 或 `local://english`，`qi-harness model install <名>` 安装；需要 Qi 2026.12.28-1。
