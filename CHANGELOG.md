@@ -4,9 +4,15 @@ All notable changes to qi-harness are recorded here. The project follows semanti
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
 ### Added
 
 - `启用语义记忆`（链式 `.语义记忆`）：`带记忆运行` 除关键词外也按意思召回；可选，嵌入不可用时只用关键词。
+
+### Changed
+
+- 最低 Qi 版本升到 2026.12.28-2（修复 Linux 上 `列出目录` / `分割` 可能崩溃）。
 
 ## [1.1.0] - 2026-12-28
 
