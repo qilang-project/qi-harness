@@ -44,7 +44,6 @@
         IO.打印行("需要环境变量 QI_EMBED_URL/QI_EMBED_KEY + QI_CHAT_URL/QI_CHAT_KEY/QI_CHAT_MODEL")
         返回
     }
-    如果 (字符串::结束于(嵌端, "/embeddings") == 0) { 嵌端 = 嵌端 + "/embeddings"; }
     如果 (字符串::字节长度(嵌模) == 0) { 嵌模 = "text-embedding-v4"; }
     如果 (字符串::字节长度(嵌钥) == 0) { 嵌钥 = 聊钥; }
 
