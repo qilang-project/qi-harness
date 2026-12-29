@@ -13,6 +13,7 @@
     "src/workflow",
     "src/tools",
     "src/mcp",
+    "src/acp",
     "src/observability",
     "src/facades",
     "src/extensions/web",

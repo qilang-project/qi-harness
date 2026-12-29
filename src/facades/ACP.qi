@@ -1,0 +1,8 @@
+// Harness.ACP — ACP（Agent Client Protocol）协议编解码、服务端与客户端聚合门面
+// 面向 Zed / JetBrains / IDE 通用 Agent 协议（JSON-RPC 2.0 over stdio NDJSON）。
+
+包 Harness;
+
+公开 导入 Harness.ACP协议;
+公开 导入 Harness.ACP服务;
+公开 导入 Harness.ACP客户端;

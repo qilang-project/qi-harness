@@ -2,7 +2,7 @@
 
 奇语（Qi）原生的 **LLM Agent 工程框架**（`v2.1.0`），基于 Harness Engineering 思路构建。
 
-围绕模型调用提供完整生产闭环：**多模型原生适配（OpenAI / Anthropic / Gemini / DeepSeek）、链式 Agent 循环与生产护栏、MCP 客户端/服务端、三路记忆与混合检索、有向图检查点/HITL 编排、预算与重试熔断、结构化追踪与评估套件**。
+围绕模型调用提供完整生产闭环：**多模型原生适配（OpenAI / Anthropic / Gemini / DeepSeek）、链式 Agent 循环与生产护栏、MCP 客户端/服务端、ACP（Agent Client Protocol）IDE 通用协议服务端/客户端、三路记忆与混合检索、有向图检查点/HITL 编排、预算与重试熔断、结构化追踪与评估套件**。
 
 ## 安装与版本要求
 
@@ -69,12 +69,13 @@ qi test tests
 
 ## 领域门面导出（按需导入）
 
-除了全量兼容入口 `Harness` 外，`src/facades/` 提供 4 个纯标准库领域门面，扩展能力（`Web` / `Graph`）则保留在 `src/extensions/` 下显式按需导入：
+除了全量兼容入口 `Harness` 外，`src/facades/` 提供 5 个纯标准库领域门面，扩展能力（`Web` / `Graph`）则保留在 `src/extensions/` 下显式按需导入：
 
 ```qi
 导入 Harness.核心::{大模型, 创建代理, 启用生产护栏};     // 最小 Agent 闭环
 导入 Harness.可观测::{安装跨度采集器, 跨度树JSON, 创建套件}; // 追踪、跨度与评估
 导入 Harness.MCP::{连接MCP_stdio, 装备MCP全部, 创建MCP服务}; // MCP 客户端与服务端
+导入 Harness.ACP::{创建ACP服务, 绑定代理配置, 运行ACP服务, 基于标准输入输出连接ACP}; // ACP 服务端与客户端
 导入 Harness.编排::{创建图, 带检查点运行图, 创建团队};       // 图控制流与多代理
 
 // 可选扩展（按需显式引入，不污染默认编译依赖）
@@ -98,8 +99,9 @@ qi-harness/
 │   ├── workflow/            # 有向图检查点/HITL、循环工程、多代理、子代理、常驻调度
 │   ├── tools/               # 沙箱文件工具、文件检查点、沙箱命令工具、联网搜索、多模态、技能库、文档与混合检索
 │   ├── mcp/                 # MCP stdio/HTTP 客户端、OAuth、资源/提示装备与服务端
+│   ├── acp/                 # ACP v1（Agent Client Protocol）JSON-RPC 2.0 协议、服务端与客户端
 │   ├── observability/       # JSONL/OTLP 追踪、调用跨度树、运行报告与评估套件
-│   ├── facades/             # 领域门面（核心 / 可观测 / MCP / 编排）
+│   ├── facades/             # 领域门面（核心 / 可观测 / MCP / ACP / 编排）
 │   └── extensions/          # 可选外部包扩展（web/ 与 graph/）
 ├── cmd/                     # 最小开发者 CLI（环境诊断与 SQLite 会话查看/导入导出）
 ├── docs/                    # 架构设计、API 矩阵、模式目录、MCP 与嵌入指南
@@ -129,9 +131,10 @@ qi test tests
 # 只运行文档与导出一致性检查
 qi test tests/docs
 
-# 开发者 CLI（环境检查与 SQLite 会话查看）
+# 开发者 CLI（环境检查、SQLite 会话查看、ACP stdio 代理模式）
 qi run cmd/qi-harness.qi -- check
 qi run cmd/qi-harness.qi -- --db /tmp/sessions.db session list
+qi run cmd/qi-harness.qi -- acp --name my-agent
 
 # 运行入门示例
 QI_LLM_KEY=sk-... qi run examples/01_quickstart/deepseek测试.qi

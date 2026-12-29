@@ -4,6 +4,7 @@
 //   - Harness.核心      最小闭环（模型 / 对话 / 工具 / 代理 / 链式 / 重试 / 预算 / 上下文）
 //   - Harness.可观测    生命周期事件 / 追踪 / 跨度 / 报告
 //   - Harness.MCP       MCP 客户端 / OAuth / 装备 / 服务端
+//   - Harness.ACP       ACP（Agent Client Protocol）协议编解码 / 服务端 / 客户端
 //   - Harness.编排      图 / 循环 / 多代理 / 子代理 / 并行 / 递归分解 / 长时程
 //
 // 依赖外部包的扩展模块故意不在此 re-export，请按需显式导入：

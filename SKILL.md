@@ -1,6 +1,6 @@
 ---
 name: qi-harness
-description: Build production LLM agents in the Qi (奇语) programming language using qi-harness v2.1.0+ — observable, retryable, cancellable, panic-isolated, and evaluable agent framework. Supports OpenAI/Anthropic/Gemini native protocols, Anthropic dual-breakpoint prompt caching with split static/dynamic system prompts (`配置动态系统提示`/`配置时间感知`), hierarchical cancellation tokens (`设置取消令牌`/`标准库.取消`), tool crash isolation (`tool_panic`), production guardrails (`启用生产护栏`: micro-compaction, output spill-to-disk, stuck detection, graceful max-step summary), L1-L3 autonomy & approval audit, concurrent subagent fan-out, streaming cancel & in-flight steer, acceptance sensors, multi-model failover routing, graph checkpoints/HITL, vector/graph RAG, MCP client/server, and OTLP tracing. Requires the qi-lang skill for base syntax.
+description: Build production LLM agents in the Qi (奇语) programming language using qi-harness v2.1.0+ — observable, retryable, cancellable, panic-isolated, and evaluable agent framework. Supports OpenAI/Anthropic/Gemini native protocols, Anthropic dual-breakpoint prompt caching with split static/dynamic system prompts (`配置动态系统提示`/`配置时间感知`), hierarchical cancellation tokens (`设置取消令牌`/`标准库.取消`), tool crash isolation (`tool_panic`), production guardrails (`启用生产护栏`: micro-compaction, output spill-to-disk, stuck detection, graceful max-step summary), L1-L3 autonomy & approval audit, concurrent subagent fan-out, streaming cancel & in-flight steer, acceptance sensors, multi-model failover routing, graph checkpoints/HITL, vector/graph RAG, MCP client/server, ACP (Agent Client Protocol) server/client, and OTLP tracing. Requires the qi-lang skill for base syntax.
 metadata:
   author: qilang
   version: "2.1.0"
@@ -467,10 +467,10 @@ qi run cmd/qi-harness.qi -- --db /tmp/sessions.db session path session-123
 qi run cmd/qi-harness.qi -- --db /tmp/sessions.db session export session-123 session.json
 qi run cmd/qi-harness.qi -- --db /tmp/sessions.db session import session.json
 qi run cmd/qi-harness.qi -- --db /tmp/sessions.db session branch session-123 entry-456
+qi run cmd/qi-harness.qi -- acp --name my-agent --db /tmp/sessions.db
 ```
 
-它只做 provider 环境诊断、显示 `qi test tests` 命令，以及 SQLite 会话查看、版本 1 导入导出和
-移动 current leaf 创建后续分支，不是 Agent runner，也不会恢复后继续调用模型。
+除 provider 环境诊断与 SQLite 会话检查/导入导出外，`acp` 子命令可直接将代理以 ACP（JSON-RPC 2.0 over stdio NDJSON）模式启动供 Zed / JetBrains / IDE 挂载（支持 `--echo` 离线回显联调）。
 
 `Harness.代理服务` 当前提供 `GET /health`、`POST /chat`、`POST /json`。`/chat` 有服务工具时走
 工具循环，无工具时纯问答；`/json` 不装备工具。调用
@@ -550,6 +550,55 @@ qi run cmd/qi-harness.qi -- --db /tmp/sessions.db session branch session-123 ent
 `导入 Harness.MCP服务::{…}`。
 进了 `运行MCP服务` 之后 **stdout 只属于协议**，任何 `打印行` 都会打烂帧；
 启动期的失败信息可以打（客户端还没收到过合法帧，报的是「服务起不来」）。
+
+## ACP（Agent Client Protocol）服务端与客户端
+
+`Harness.ACP` 门面（`src/acp/`：`ACP协议` / `ACP服务` / `ACP客户端`）完整实现 Zed / JetBrains / IDE 通用 **ACP v1**（JSON-RPC 2.0 over stdio NDJSON），同样刻意不从 `Harness.qi` 根入口强绑，按需 `导入 Harness.ACP::{...}` 即可。
+
+### 把 Harness 代理暴露为 ACP Agent（服务端）
+
+```qi
+导入 Harness.核心::{大模型};
+导入 Harness.ACP::{
+    ACP模式信息, 创建ACP服务, 添加会话模式, 绑定代理配置, 运行ACP服务, 关闭ACP服务
+};
+
+变量 配置 = 大模型("https://api.deepseek.com", 密钥, "deepseek-flash").系统提示("你是工程助手");
+变量 服务 = 创建ACP服务("qi-agent", "2.0.0")
+    .标题("Qi 工程代理")
+    .添加模式(新建 ACP模式信息 { 模式ID: "code", 名称: "编码模式", 描述: "完整工具执行" })
+    .添加模式(新建 ACP模式信息 { 模式ID: "plan", 名称: "规划模式", 描述: "只读分析规划" })
+    .代理配置(配置);   // 自动为每个 ACP 会话装备客户端文件/终端工具 + 审批桥接 + 生产护栏
+服务.运行();           // 阻塞：stdio NDJSON 全双工（自动关闭追踪 stdout 打印防污染帧流）
+服务.关闭();
+```
+
+- 完整支持：`initialize`（版本协商 + 能力记录）、`authenticate`（可选认证回调）、`session/new`、`session/load`（内存历史 + 可选 SQLite `会话存储` 跨重启重放 `user_message_chunk`/`agent_message_chunk`）、`session/prompt`（解析 `text`/`resource`/`resource_link`/`image`，实时流式推送 `session/update` 覆盖 `agent_message_chunk` / `agent_thought_chunk` / `tool_call` / `tool_call_update` / `plan` / `current_mode_update`，返回 `stopReason`）、`session/cancel`（并发触发 `标准库.取消` 令牌即时中止进行中的提示轮）、`session/set_mode`（自动联动 `Harness.规划模式`）。
+- 双向 Agent → Client 回调原语：`请求客户端权限`（`session/request_permission`）、`请求客户端读文件` / `请求客户端写文件`（`fs/*`）、`请求客户端创建终端` / `请求客户端终端输出` / `请求客户端等待终端退出` / `请求客户端终止终端` / `请求客户端释放终端`（`terminal/*`），配合 `装备ACP客户端工具(代理值, 服务, 会话ID)` 与 `绑定ACP审批回调(代理值, 服务, 会话ID)` 一键桥接 `Harness.代理` 与 `Harness.权限`（支持 `allow_always` 会话级缓存）。
+- 单测/嵌入驱动：`处理单条ACP消息(服务, 帧JSON, 发送回调)` 与 `基于读写函数运行ACP服务(服务, 读行函数, 写行函数)`（搭配 `创建内存线路` 可在纯 Qi 离线单测中做全双工环回验证）。
+
+### 连接外部 ACP Agent 并包装为工具（客户端）
+
+```qi
+导入 Harness.ACP::{
+    基于标准输入输出连接ACP, 初始化ACP, 创建ACP会话, 发送ACP提示, 取消ACP会话,
+    构造权限选中结果, 包装ACP为工具, 关闭ACP客户端
+};
+
+变量 客户端 = 基于标准输入输出连接ACP("my-acp-agent", "[]")
+    .权限回调(闭包(参: 字符串): 字符串 => 构造权限选中结果("allow_once"))
+    .更新回调(闭包(类型: 字符串, 载荷: 字符串): 整数 => 1);
+变量 初果 = 初始化ACP(客户端);
+匹配 创建ACP会话(客户端, "/work/repo", "[]") {
+    成功(会话ID) => {
+        变量 果 = 发送ACP提示(客户端, 会话ID, "检查项目结构");
+        // 也可通过 包装ACP为工具(客户端, "remote_coder", "外部 ACP 编码代理", "/work/repo")
+        // 直接把任意外部 ACP Agent 挂进 Harness.代理 作为子代理工具调用！
+    }
+    失败(错) => {}
+}
+关闭ACP客户端(客户端);
+```
 
 ## 已知约定
 
