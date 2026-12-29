@@ -4,6 +4,16 @@ All notable changes to qi-harness are recorded here. The project follows semanti
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-29
+
+### Added
+- **ACP v1（Agent Client Protocol）完整支持**（新增领域门面 `Harness.ACP` 及 `src/acp/` 三个核心模块）：
+  - **零 I/O 协议层**（`src/acp/ACP协议.qi`）：JSON-RPC 2.0 帧与错误码、整型/字符串请求 `id` 兼容、`session/update` 通知构造、多块 `prompt` 解析、`ToolKind` 推断与线程安全内存双工通道（`内存线路`）。
+  - **全双工 Agent 服务端**（`src/acp/ACP服务.qi`）：支持 `initialize` / `authenticate` / `session/new` / `session/load`（内存 + 可选 SQLite `会话存储` 历史重放）/ `session/prompt` / `session/cancel`（联动 `标准库.取消`）/ `session/set_mode`（联动 `Harness.规划模式`），支持反向调用客户端 `session/request_permission`、`fs/*`、`terminal/*`，提供 `装备ACP客户端工具` 与 `绑定ACP审批回调`（支持 `allow_always` 缓存；stdio 模式自动屏蔽 stdout 追踪污染）。
+  - **全双工客户端与工具桥接**（`src/acp/ACP客户端.qi`）：支持 stdio 子进程与自定义读写传输、处理服务端反向审批/文件/终端请求，并提供 `包装ACP为工具` 将外部 ACP Agent 接入 `Harness` 代理编排。
+  - **CLI 子命令**：`cmd/qi-harness.qi` 新增 `acp` 子命令（`--echo` / `--name` / `--system` / `--db`），可直接接入 Zed / JetBrains 等支持 ACP 的 IDE。
+  - 新增 3 套 ACP 测试套件（`tests/acp/ACP协议与服务端_测试.qi`、`tests/acp/ACP环回与取消_测试.qi`、`tests/acp/ACP代理桥接_测试.qi`，120 条断言）。
+
 ## [2.1.0] - 2026-12-29
 
 ### Added
