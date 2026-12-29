@@ -1,9 +1,9 @@
 ---
 name: qi-harness
-description: Build production LLM agents in the Qi (奇语) programming language using qi-harness v2.0.0+ — observable, retryable, cancellable, panic-isolated, and evaluable agent framework. Supports OpenAI/Anthropic/Gemini native protocols, Anthropic dual-breakpoint prompt caching with split static/dynamic system prompts (`配置动态系统提示`/`配置时间感知`), hierarchical cancellation tokens (`设置取消令牌`/`标准库.取消`), tool crash isolation (`tool_panic`), production guardrails (`启用生产护栏`: micro-compaction, output spill-to-disk, stuck detection, graceful max-step summary), L1-L3 autonomy & approval audit, concurrent subagent fan-out, streaming cancel & in-flight steer, acceptance sensors, multi-model failover routing, graph checkpoints/HITL, vector/graph RAG, MCP client/server, and OTLP tracing. Requires the qi-lang skill for base syntax.
+description: Build production LLM agents in the Qi (奇语) programming language using qi-harness v2.1.0+ — observable, retryable, cancellable, panic-isolated, and evaluable agent framework. Supports OpenAI/Anthropic/Gemini native protocols, Anthropic dual-breakpoint prompt caching with split static/dynamic system prompts (`配置动态系统提示`/`配置时间感知`), hierarchical cancellation tokens (`设置取消令牌`/`标准库.取消`), tool crash isolation (`tool_panic`), production guardrails (`启用生产护栏`: micro-compaction, output spill-to-disk, stuck detection, graceful max-step summary), L1-L3 autonomy & approval audit, concurrent subagent fan-out, streaming cancel & in-flight steer, acceptance sensors, multi-model failover routing, graph checkpoints/HITL, vector/graph RAG, MCP client/server, and OTLP tracing. Requires the qi-lang skill for base syntax.
 metadata:
   author: qilang
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # qi-harness — Qi 语言 LLM Agent 框架

@@ -4,6 +4,14 @@ All notable changes to qi-harness are recorded here. The project follows semanti
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-29
+
+### Added
+- **MCP 按白名单/黑名单通配符安全装备**（`MCP工具名匹配模式`、`装备MCP带过滤`、`延迟装备MCP带过滤`）：支持逗号分隔通配模式（如 `get_*,list_*`）与拒绝黑名单优先拦截，物理隔离高危写工具。
+- **远程 HTTP MCP 会话失效自动重握手**：`发送请求` 遇到 `Session not found` / `-32001` / 404 时自动重新 `initialize` 握手并透明重放请求，隔离上游服务端重启导致的会话过期。
+- **带工具能力的结构化 JSON 代理运行**（`提取结构化JSON`、`结构化代理运行`）：支持先调用工具查询真实数据再输出符合 Schema 约束的 JSON，自动剥离 Markdown 代码块并在首轮输出非合法 JSON 时自动纠偏 1 轮。
+- 新增回归测试 `tests/mcp_filter_structured_test.qi`。
+
 ## [2.0.0] - 2026-12-29
 
 ### Breaking Changes
