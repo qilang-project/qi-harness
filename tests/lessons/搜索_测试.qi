@@ -33,7 +33,7 @@
 }
 
 函数 测_异常响应() : 整数 {
-    对于 坏 在 ["", "<html>404</html>", "HTTP错误: 请求失败", `{"error":{"message":"bad key"}}`, `{"error":"bad"}`, "{}"] {
+    遍历 ["", "<html>404</html>", "HTTP错误: 请求失败", `{"error":{"message":"bad key"}}`, `{"error":"bad"}`, "{}"] 取 坏 {
         断言包含(解析Responses搜索(坏), "\"ok\":false", "Responses 拒绝: " + 坏);
         断言包含(解析Gemini搜索(坏), "\"ok\":false", "Gemini 拒绝: " + 坏);
         断言包含(解析网页搜索("searxng", 坏), "\"ok\":false", "网页拒绝: " + 坏);

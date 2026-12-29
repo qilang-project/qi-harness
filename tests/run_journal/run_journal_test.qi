@@ -37,7 +37,7 @@
     通过 = 通过 + 断言(创建代理运行(库, "run-other", "tenant-a", "session-a", "request-a",
         "hash-b", "created", 100) == 0, "request_hash_conflict_rejected");
     变量 运行行: 整数 = 首项(获取代理运行JSON(库, "run-1"));
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(运行行, "request_hash"), "hash-a") == 1,
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(运行行, "request_hash"), "hash-a") == 1,
         "hash_conflict_preserves_original");
 
     变量 栅栏一: 整数 = 获取运行租约(库, "run-1", "worker-a", 200, 500);
@@ -77,9 +77,9 @@
     通过 = 通过 + 断言(标记工具执行不确定(库, "run-2", "worker-c", 栅栏三, "model", 1120,
         "tool-1", "{\"code\":\"connection_lost\"}") == 1, "ambiguous_tool_marked");
     变量 工具行: 整数 = 首项(获取工具执行JSON(库, "tool-1"));
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(工具行, "status"), "ambiguous") == 1
-        && 字符串::等于(J.获取字符串(工具行, "external_commit_state"), "unknown") == 1
-        && 字符串::等于(J.获取字符串(工具行, "reconciliation_status"), "required") == 1,
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(工具行, "status"), "ambiguous") == 1
+        && 字符串.等于(J.获取字符串(工具行, "external_commit_state"), "unknown") == 1
+        && 字符串.等于(J.获取字符串(工具行, "reconciliation_status"), "required") == 1,
         "ambiguous_non_idempotent_tool_requires_reconciliation");
 
     // Dispatch is durable before the external call. Duplicate keyed work never owns a
@@ -88,14 +88,14 @@
         "tool-idem-1", "step-1", "call-idem-1", "send-email", "same-args", "idem-1", "dispatching") == 1,
         "dispatch_boundary_created_new");
     变量 派发行: 整数 = 首项(获取工具执行JSON(库, "tool-idem-1"));
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(派发行, "status"), "dispatching") == 1
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(派发行, "status"), "dispatching") == 1
         && J.获取整数(派发行, "dispatch_started_at") == 1121
         && J.获取整数(派发行, "dispatch_lease_fence") == 栅栏三
-        && 字符串::等于(J.获取字符串(派发行, "external_commit_state"), "unknown") == 1,
+        && 字符串.等于(J.获取字符串(派发行, "external_commit_state"), "unknown") == 1,
         "dispatch_boundary_is_durable_before_completion");
     变量 进行中处置: 整数 = J.解码(处置重复工具执行JSON(库, "run-2", "worker-c", 栅栏三,
         "model", 1122, "tool-idem-2", "send-email", "same-args", "idem-1"));
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(进行中处置, "disposition"), "existing") == 1,
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(进行中处置, "disposition"), "existing") == 1,
         "duplicate_idempotency_key_returns_existing");
     J.删除(进行中处置);
     通过 = 通过 + 断言(更新工具执行(库, "run-2", "worker-c", 栅栏三, "model", 1123,
@@ -107,8 +107,8 @@
         "completion_boundary_persists_lease_fence");
     变量 完成处置: 整数 = J.解码(处置重复工具执行JSON(库, "run-2", "worker-c", 栅栏三,
         "model", 1124, "tool-idem-2", "send-email", "same-args", "idem-1"));
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(完成处置, "disposition"), "replay") == 1
-        && 字符串::包含(J.获取字符串(完成处置, "result_json"), "sent") == 1,
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(完成处置, "disposition"), "replay") == 1
+        && 字符串.包含(J.获取字符串(完成处置, "result_json"), "sent") == 1,
         "duplicate_idempotency_key_replays_completed_result");
     J.删除(完成处置);
     通过 = 通过 + 断言(创建工具执行(库, "run-2", "worker-c", 栅栏三, "model", 1125,
@@ -127,8 +127,8 @@
     变量 崩溃处置: 整数 = J.解码(处置重复工具执行JSON(库, "run-2", "worker-c", 栅栏三,
         "model", 1127, "tool-crash", "charge-card", "crash-args", ""));
     变量 崩溃行: 整数 = 首项(获取工具执行JSON(库, "tool-crash"));
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(崩溃处置, "disposition"), "needs_reconciliation") == 1
-        && 字符串::等于(J.获取字符串(崩溃行, "status"), "ambiguous") == 1,
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(崩溃处置, "disposition"), "needs_reconciliation") == 1
+        && 字符串.等于(J.获取字符串(崩溃行, "status"), "ambiguous") == 1,
         "non_idempotent_crash_window_never_redispatches");
     J.删除(崩溃处置);
 
@@ -155,8 +155,8 @@
         "reservation-1", 701, 1800, "settled", "actual") == 0, "different_duplicate_settlement_conflicts");
     变量 预算事件: 整数 = J.解码(列出运行事件(库, "run-2", 0));
     通过 = 通过 + 断言(J.数组长度(预算事件) == 2
-        && 字符串::等于(J.获取字符串(J.数组获取对象(预算事件, 0), "type"), "budget.reserved") == 1
-        && 字符串::等于(J.获取字符串(J.数组获取对象(预算事件, 1), "type"), "budget.settled") == 1,
+        && 字符串.等于(J.获取字符串(J.数组获取对象(预算事件, 0), "type"), "budget.reserved") == 1
+        && 字符串.等于(J.获取字符串(J.数组获取对象(预算事件, 1), "type"), "budget.settled") == 1,
         "budget_boundaries_are_transactional_events");
 
     创建代理运行(库, "run-stale-budget", "tenant-a", "session-a", "request-stale-budget",
@@ -174,8 +174,8 @@
         "stale_fence_can_conservatively_retain_reservation");
     变量 过期预算数组: 整数 = J.解码(获取运行预算JSON(库, "run-stale-budget"));
     变量 过期预算行: 整数 = J.数组获取对象(过期预算数组, J.数组长度(过期预算数组) - 1);
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(过期预算行, "status"), "retained") == 1
-        && 字符串::等于(J.获取字符串(过期预算行, "usage_status"), "usage_unknown") == 1
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(过期预算行, "status"), "retained") == 1
+        && 字符串.等于(J.获取字符串(过期预算行, "usage_status"), "usage_unknown") == 1
         && J.获取整数(过期预算行, "actual_tokens") == 400,
         "stale_fence_retains_full_reserved_amount");
 
@@ -190,7 +190,7 @@ WHEN NEW.run_id = 'run-rollback' BEGIN INSERT INTO journal_deferred_child(id) VA
         "running", "must.rollback", 2100, "{}") == 0 - 1, "commit_failure_reported");
     变量 回滚运行: 整数 = 首项(获取代理运行JSON(库, "run-rollback"));
     通过 = 通过 + 断言(J.获取整数(回滚运行, "last_seq") == 0
-        && 字符串::等于(J.获取字符串(回滚运行, "current_state"), "ready") == 1
+        && 字符串.等于(J.获取字符串(回滚运行, "current_state"), "ready") == 1
         && J.数组长度(J.解码(列出运行事件(库, "run-rollback", 0))) == 0,
         "transaction_rollback_restores_run_and_event");
 

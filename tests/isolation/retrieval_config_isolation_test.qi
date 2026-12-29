@@ -24,23 +24,23 @@
     通过 = 通过 + 断言(配置甲 != 配置乙, "retrieval_handles_distinct");
     通过 = 通过 + 断言(检索配置有效(配置甲) == 1, "retrieval_config_a_valid");
     通过 = 通过 + 断言(检索配置有效(配置乙) == 1, "retrieval_config_b_valid");
-    通过 = 通过 + 断言(字符串::等于(检索配置端点(配置甲), "fixture://embed-a"), "config_a_endpoint");
-    通过 = 通过 + 断言(字符串::等于(检索配置密钥(配置甲), "key-a"), "config_a_key");
-    通过 = 通过 + 断言(字符串::等于(检索配置模型(配置甲), "model-a"), "config_a_model");
-    通过 = 通过 + 断言(字符串::等于(检索配置端点(配置乙), "fixture://embed-b"), "config_b_endpoint");
-    通过 = 通过 + 断言(字符串::等于(检索配置密钥(配置乙), "key-b"), "config_b_key");
-    通过 = 通过 + 断言(字符串::等于(检索配置模型(配置乙), "model-b"), "config_b_model");
+    通过 = 通过 + 断言(字符串.等于(检索配置端点(配置甲), "fixture://embed-a"), "config_a_endpoint");
+    通过 = 通过 + 断言(字符串.等于(检索配置密钥(配置甲), "key-a"), "config_a_key");
+    通过 = 通过 + 断言(字符串.等于(检索配置模型(配置甲), "model-a"), "config_a_model");
+    通过 = 通过 + 断言(字符串.等于(检索配置端点(配置乙), "fixture://embed-b"), "config_b_endpoint");
+    通过 = 通过 + 断言(字符串.等于(检索配置密钥(配置乙), "key-b"), "config_b_key");
+    通过 = 通过 + 断言(字符串.等于(检索配置模型(配置乙), "model-b"), "config_b_model");
 
     // Legacy default configuration changes must not mutate explicit immutable handles.
     配置检索("fixture://legacy", "legacy-key", "legacy-model");
     关闭检索();
-    通过 = 通过 + 断言(字符串::等于(检索配置端点(配置甲), "fixture://embed-a"), "legacy_does_not_change_config_a");
-    通过 = 通过 + 断言(字符串::等于(检索配置端点(配置乙), "fixture://embed-b"), "legacy_does_not_change_config_b");
+    通过 = 通过 + 断言(字符串.等于(检索配置端点(配置甲), "fixture://embed-a"), "legacy_does_not_change_config_a");
+    通过 = 通过 + 断言(字符串.等于(检索配置端点(配置乙), "fixture://embed-b"), "legacy_does_not_change_config_b");
     通过 = 通过 + 断言(检索配置有效(0 - 1) == 0, "invalid_config_rejected");
     通过 = 通过 + 断言(关闭检索配置(配置甲) == 1, "explicit_config_close");
     通过 = 通过 + 断言(检索配置有效(配置甲) == 0, "closed_config_invalid");
     通过 = 通过 + 断言(检索配置有效(配置乙) == 1, "closing_config_a_keeps_config_b");
-    通过 = 通过 + 断言(字符串::等于(检索配置模型(配置乙), "model-b"), "closing_config_a_keeps_config_b_values");
+    通过 = 通过 + 断言(字符串.等于(检索配置模型(配置乙), "model-b"), "closing_config_a_keeps_config_b_values");
     关闭检索配置(配置乙);
 
     如果 (通过 == 16) { IO.打印行("PASS retrieval_config_isolation_total_16"); }

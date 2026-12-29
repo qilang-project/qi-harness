@@ -62,7 +62,7 @@
 函数 入口() {
     变量 通过: 整数 = 0;
     变量 run: 字符串 = 新运行ID();
-    如果 (字符串::字节长度(run) > 0) { 通过 = 通过 + 断言(1, "run_id_created"); }
+    如果 (字符串.字节长度(run) > 0) { 通过 = 通过 + 断言(1, "run_id_created"); }
     否则 { 断言(0, "run_id_created"); }
 
     清空生命周期订阅者();
@@ -72,16 +72,16 @@
     变量 发布结果: 整数 = 发出生命周期事件(
         run, "turn-2", "step-3", "step.started", "tester", "{\"answer\":42}");
     通过 = 通过 + 断言(发布结果 == 1, "isolated_failure_continues");
-    通过 = 通过 + 断言(字符串::等于(调用顺序, "ABC"), "subscriber_order");
+    通过 = 通过 + 断言(字符串.等于(调用顺序, "ABC"), "subscriber_order");
 
     变量 根: 整数 = J.解码(收到事件);
     变量 载荷: 整数 = J.获取对象(根, "payload");
     通过 = 通过 + 断言(J.获取整数(根, "version") == 1, "protocol_version");
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(根, "run_id"), run), "run_field");
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(根, "turn_id"), "turn-2"), "turn_field");
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(根, "step_id"), "step-3"), "step_field");
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(根, "type"), "step.started"), "type_field");
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(根, "agent"), "tester"), "agent_field");
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(根, "run_id"), run), "run_field");
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(根, "turn_id"), "turn-2"), "turn_field");
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(根, "step_id"), "step-3"), "step_field");
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(根, "type"), "step.started"), "type_field");
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(根, "agent"), "tester"), "agent_field");
     通过 = 通过 + 断言(J.获取整数(载荷, "answer") == 42, "payload_field");
     J.删除(根);
 
@@ -94,8 +94,8 @@
 
     变量 追踪JSON: 字符串 = 生命周期事件转追踪JSON(事件值);
     变量 追踪根: 整数 = J.解码(追踪JSON);
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(追踪根, "trace"), "run-fixed"), "trace_adapter_run");
-    通过 = 通过 + 断言(字符串::等于(J.获取字符串(追踪根, "detail"), "{\"ok\":1}"), "trace_adapter_detail");
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(追踪根, "trace"), "run-fixed"), "trace_adapter_run");
+    通过 = 通过 + 断言(字符串.等于(J.获取字符串(追踪根, "detail"), "{\"ok\":1}"), "trace_adapter_detail");
     J.删除(追踪根);
 
     变量 清除数: 整数 = 清空生命周期订阅者();
@@ -105,7 +105,7 @@
     订阅生命周期事件(不应调用, 0);
     发布结果 = 发出生命周期事件(run, "", "", "run.failed", "tester", "{}");
     通过 = 通过 + 断言(发布结果 == 0, "non_isolated_failure_stops");
-    通过 = 通过 + 断言(字符串::等于(调用顺序, "X"), "subscriber_stop_order");
+    通过 = 通过 + 断言(字符串.等于(调用顺序, "X"), "subscriber_stop_order");
 
     变量 总线甲: 整数 = 创建生命周期事件总线();
     变量 总线乙: 整数 = 创建生命周期事件总线();

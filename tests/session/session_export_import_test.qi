@@ -32,34 +32,34 @@
 
     变量 导出一: 字符串 = 导出持久会话JSON(源库, "export-session");
     变量 导出二: 字符串 = 导出持久会话JSON(源库, "export-session");
-    通过 = 通过 + 断言(字符串::字节长度(导出一) > 0
-        && 字符串::等于(导出一, 导出二) == 1, "export_is_deterministic");
+    通过 = 通过 + 断言(字符串.字节长度(导出一) > 0
+        && 字符串.等于(导出一, 导出二) == 1, "export_is_deterministic");
     通过 = 通过 + 断言(导入持久会话JSON(目标库, 导出一) == 1, "round_trip_import_succeeds");
     变量 再导出: 字符串 = 导出持久会话JSON(目标库, "export-session");
-    通过 = 通过 + 断言(字符串::等于(导出一, 再导出) == 1, "round_trip_preserves_exact_export");
-    通过 = 通过 + 断言(字符串::等于(当前会话叶(目标库, "export-session"), 新叶) == 1,
+    通过 = 通过 + 断言(字符串.等于(导出一, 再导出) == 1, "round_trip_preserves_exact_export");
+    通过 = 通过 + 断言(字符串.等于(当前会话叶(目标库, "export-session"), 新叶) == 1,
         "round_trip_preserves_leaf");
 
     变量 全部: 整数 = J.解码(加载会话条目(目标库, "export-session"));
     通过 = 通过 + 断言(J.数组长度(全部) == 4
-        && 字符串::等于(数组条目ID(全部, 0), 根) == 1
-        && 字符串::等于(数组条目ID(全部, 1), 旧中) == 1
-        && 字符串::等于(数组条目ID(全部, 2), 旧叶) == 1
-        && 字符串::等于(数组条目ID(全部, 3), 新叶) == 1, "all_branches_and_ids_preserved");
+        && 字符串.等于(数组条目ID(全部, 0), 根) == 1
+        && 字符串.等于(数组条目ID(全部, 1), 旧中) == 1
+        && 字符串.等于(数组条目ID(全部, 2), 旧叶) == 1
+        && 字符串.等于(数组条目ID(全部, 3), 新叶) == 1, "all_branches_and_ids_preserved");
     变量 新路径: 整数 = J.解码(当前会话路径(目标库, "export-session"));
     通过 = 通过 + 断言(J.数组长度(新路径) == 2
-        && 字符串::等于(数组条目ID(新路径, 0), 根) == 1
-        && 字符串::等于(数组条目ID(新路径, 1), 新叶) == 1, "selected_branch_parentage_preserved");
+        && 字符串.等于(数组条目ID(新路径, 0), 根) == 1
+        && 字符串.等于(数组条目ID(新路径, 1), 新叶) == 1, "selected_branch_parentage_preserved");
     设置当前会话叶(目标库, "export-session", 旧叶);
     变量 旧路径: 整数 = J.解码(当前会话路径(目标库, "export-session"));
     通过 = 通过 + 断言(J.数组长度(旧路径) == 3
-        && 字符串::等于(数组条目ID(旧路径, 2), 旧叶) == 1, "alternate_branch_remains_selectable");
+        && 字符串.等于(数组条目ID(旧路径, 2), 旧叶) == 1, "alternate_branch_remains_selectable");
 
     通过 = 通过 + 断言(导入持久会话JSON(目标库, 导出一) == 0 - 1,
         "session_collision_is_reported");
     通过 = 通过 + 断言(J.数组长度(J.解码(加载会话条目(目标库, "export-session"))) == 4,
         "collision_does_not_modify_existing_session");
-    变量 条目碰撞导出: 字符串 = 字符串::替换(导出一, "export-session", "entry-collision-session");
+    变量 条目碰撞导出: 字符串 = 字符串.替换(导出一, "export-session", "entry-collision-session");
     通过 = 通过 + 断言(导入持久会话JSON(目标库, 条目碰撞导出) == 0 - 1,
         "entry_id_collision_is_reported");
     通过 = 通过 + 断言(会话存在(目标库, "entry-collision-session") == 0,

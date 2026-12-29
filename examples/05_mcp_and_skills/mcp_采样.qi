@@ -33,7 +33,7 @@
     // 1. 连接 server-everything
     IO.打印行("[1] 连接 @modelcontextprotocol/server-everything ...")
     变量 描述符: 字符串 = 连接MCP_stdio("npx", "[\"-y\",\"@modelcontextprotocol/server-everything\"]")
-    如果 (字符串::字节长度(描述符) == 0) {
+    如果 (字符串.字节长度(描述符) == 0) {
         IO.打印行("  ✗ 连接失败（请确认 npx 已安装）")
         返回
     }
@@ -64,11 +64,11 @@
     // 4. 验证服务器工具列表（确认 trigger-sampling-request 可见）
     IO.打印行("[4] 列出工具 ...")
     变量 工具列表: 字符串 = MCP列出工具(描述符)
-    如果 (字符串::包含(工具列表, "trigger-sampling-request") == 1) {
+    如果 (字符串.包含(工具列表, "trigger-sampling-request") == 1) {
         IO.打印行("  ✓ 服务器已暴露 trigger-sampling-request（客户端声明了 sampling 能力）")
     } 否则 {
         IO.打印行("  ✗ 未看到 trigger-sampling-request — 服务器未检测到客户端 sampling 能力")
-        IO.打印行("    工具列表摘要（前200字节）: " + 字符串::子串(工具列表, 0, 200))
+        IO.打印行("    工具列表摘要（前200字节）: " + 字符串.子串(工具列表, 0, 200))
         关闭MCP(描述符)
         返回
     }
@@ -79,10 +79,10 @@
     变量 调用参数: 字符串 = "{\"prompt\":\"奇语采样测试\",\"maxTokens\":50}"
     变量 工具结果: 字符串 = MCP调用工具(描述符, "trigger-sampling-request", 调用参数)
     IO.打印行("  工具结果: " + 工具结果)
-    如果 (字符串::包含(工具结果, "来自Qi的采样") == 1) {
+    如果 (字符串.包含(工具结果, "来自Qi的采样") == 1) {
         IO.打印行("  ✓ 端到端通路验证成功：服务器采样请求 → Qi处理器 → 服务器收到结果 → 工具完成")
     } 否则 {
-        如果 (字符串::包含(工具结果, "LLM sampling result") == 1) {
+        如果 (字符串.包含(工具结果, "LLM sampling result") == 1) {
             IO.打印行("  ✓ 工具完成（含 LLM sampling result 字段）")
         } 否则 {
             IO.打印行("  ✗ 意外结果，请检查上方采样处理器日志")

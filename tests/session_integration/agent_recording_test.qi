@@ -21,8 +21,8 @@
 函数 类型数(条目: 整数, 类型值: 字符串) : 整数 {
     变量 数: 整数 = 0;
     变量 i: 整数 = 0;
-    当 (i < J.数组长度(条目)) {
-        如果 (字符串::等于(J.获取字符串(J.数组获取对象(条目, i), "type"), 类型值) == 1) {
+    只要 i < J.数组长度(条目) {
+        如果 (字符串.等于(J.获取字符串(J.数组获取对象(条目, i), "type"), 类型值) == 1) {
             数 = 数 + 1;
         }
         i = i + 1;
@@ -38,8 +38,8 @@
         如果 (msgs > 0) {
             变量 n: 整数 = J.数组长度(msgs);
             变量 i: 整数 = 0;
-            当 (i < n) {
-                如果 (字符串::等于(J.获取字符串(J.数组获取对象(msgs, i), "role"), "tool") == 1) {
+            只要 i < n {
+                如果 (字符串.等于(J.获取字符串(J.数组获取对象(msgs, i), "role"), "tool") == 1) {
                     有工具结果 = 1;
                 }
                 i = i + 1;
@@ -56,7 +56,7 @@
 函数 入口() {
     变量 假服: 整数 = 0 - 1;
     变量 基准地址: 字符串 = 系统.获取环境变量("QI_TEST_URL");
-    如果 (字符串::字节长度(基准地址) == 0) {
+    如果 (字符串.字节长度(基准地址) == 0) {
         假服 = 启动假服务带处理(会话记录假模型);
         基准地址 = 假服务地址(假服);
     }
@@ -72,7 +72,7 @@
         参数schema: "{\"type\":\"object\"}", 处理: fixture_tool,
     });
     变量 回复: 字符串 = 运行(代理值, "use the fixture tool");
-    通过 = 通过 + 断言(字符串::等于(回复, "tool-finished") == 1, "agent_result");
+    通过 = 通过 + 断言(字符串.等于(回复, "tool-finished") == 1, "agent_result");
 
     变量 条目: 整数 = J.解码(加载会话条目(库, "agent-session"));
     通过 = 通过 + 断言(J.数组长度(条目) == 7, "append_only_entry_count");
@@ -90,8 +90,8 @@
     变量 新代理: 代理 = 附加会话存储(创建代理("session-restore", 新会话), 库, "agent-session");
     通过 = 通过 + 断言(恢复持久会话(新代理) == 4, "reopen_restores_runtime_messages_without_final_duplicate");
     变量 历史: 字符串 = 底层模型.历史JSON(新会话);
-    通过 = 通过 + 断言(字符串::包含(历史, "fixture-result") == 1
-        && 字符串::包含(历史, "tool-finished") == 1, "restored_history_contains_tool_and_final_raw");
+    通过 = 通过 + 断言(字符串.包含(历史, "fixture-result") == 1
+        && 字符串.包含(历史, "tool-finished") == 1, "restored_history_contains_tool_and_final_raw");
     关闭代理(新代理);
     关闭会话存储(库);
     IO.删除文件(路径);

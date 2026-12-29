@@ -30,7 +30,7 @@
 变量 记_policy_mt: 字符串 = "";
 
 函数 拼令牌记录(原: 字符串, 值: 整数) : 字符串 {
-    如果 (字符串::字节长度(原) == 0) { 返回 整数转字符串(值); }
+    如果 (字符串.字节长度(原) == 0) { 返回 整数转字符串(值); }
     返回 原 + "," + 整数转字符串(值);
 }
 
@@ -74,10 +74,10 @@
         如果 (msgs > 0) {
             变量 n: 整数 = J.数组长度(msgs);
             变量 i: 整数 = 0;
-            当 (i < n) {
+            只要 i < n {
                 变量 m: 整数 = J.数组获取对象(msgs, i);
-                如果 (字符串::等于(J.获取字符串(m, "role"), "tool") == 1
-                    && 字符串::等于(J.获取字符串(m, "content"), "fixture-result") == 1) {
+                如果 (字符串.等于(J.获取字符串(m, "role"), "tool") == 1
+                    && 字符串.等于(J.获取字符串(m, "content"), "fixture-result") == 1) {
                     有工具续 = 1;
                 }
                 i = i + 1;
@@ -86,7 +86,7 @@
         J.删除(根);
     }
 
-    如果 (字符串::包含(路径, "/budget/") == 1) {
+    如果 (字符串.包含(路径, "/budget/") == 1) {
         同步.加锁(统计锁);
         计_budget = 计_budget + 1;
         记_budget_mt = 拼令牌记录(记_budget_mt, mt);
@@ -94,7 +94,7 @@
         假服发送JSON(客户端, 200, 构造回复JSON("first-ok", 5));
         返回;
     }
-    如果 (字符串::包含(路径, "/exact/") == 1) {
+    如果 (字符串.包含(路径, "/exact/") == 1) {
         同步.加锁(统计锁);
         计_exact = 计_exact + 1;
         记_exact_mt = 拼令牌记录(记_exact_mt, mt);
@@ -102,7 +102,7 @@
         假服发送JSON(客户端, 200, 构造回复JSON("exact-ok", 5));
         返回;
     }
-    如果 (字符串::包含(路径, "/tool/") == 1) {
+    如果 (字符串.包含(路径, "/tool/") == 1) {
         同步.加锁(统计锁);
         计_tool = 计_tool + 1;
         变量 第次: 整数 = 计_tool;
@@ -118,7 +118,7 @@
         }
         返回;
     }
-    如果 (字符串::包含(路径, "/retry-success/") == 1) {
+    如果 (字符串.包含(路径, "/retry-success/") == 1) {
         同步.加锁(统计锁);
         计_retry_ok = 计_retry_ok + 1;
         变量 第次2: 整数 = 计_retry_ok;
@@ -131,7 +131,7 @@
         }
         返回;
     }
-    如果 (字符串::包含(路径, "/retry-exhausted/") == 1) {
+    如果 (字符串.包含(路径, "/retry-exhausted/") == 1) {
         同步.加锁(统计锁);
         计_retry_ex = 计_retry_ex + 1;
         记_retry_ex_mt = 拼令牌记录(记_retry_ex_mt, mt);
@@ -139,7 +139,7 @@
         假服发送JSON(客户端, 503, `{"error":{"message":"exhausted fixture 503"}}`);
         返回;
     }
-    如果 (字符串::包含(路径, "/overrun/") == 1) {
+    如果 (字符串.包含(路径, "/overrun/") == 1) {
         同步.加锁(统计锁);
         计_overrun = 计_overrun + 1;
         记_overrun_mt = 拼令牌记录(记_overrun_mt, mt);
@@ -147,7 +147,7 @@
         假服发送JSON(客户端, 200, 构造回复JSON("provider-violated-cap", 6));
         返回;
     }
-    如果 (字符串::包含(路径, "/policy/") == 1) {
+    如果 (字符串.包含(路径, "/policy/") == 1) {
         同步.加锁(统计锁);
         计_policy = 计_policy + 1;
         记_policy_mt = 拼令牌记录(记_policy_mt, mt);
@@ -185,7 +185,7 @@
 函数 入口() {
     变量 假服: 整数 = 0 - 1;
     基准地址 = 系统.获取环境变量("QI_TEST_URL");
-    如果 (字符串::字节长度(基准地址) == 0) {
+    如果 (字符串.字节长度(基准地址) == 0) {
         假服 = 启动假服务带连接处理(预算假模型连接);
         基准地址 = 假服务地址(假服);
     }
@@ -258,7 +258,7 @@
     };
     耗尽代理 = 设置重试策略(耗尽代理, 三次策略);
     变量 耗尽答: 字符串 = 运行(耗尽代理, "exhaust retries");
-    如果 (字符串::包含(耗尽答, "503") == 1 && 已用令牌(耗尽预算) == 15) {
+    如果 (字符串.包含(耗尽答, "503") == 1 && 已用令牌(耗尽预算) == 15) {
         IO.打印行("PASS exhausted_retries_each_attempt_charged");
     } 否则 {
         IO.打印行("FAIL exhausted_response=" + 耗尽答
@@ -270,8 +270,8 @@
     变量 超额代理: 代理 = 快代理("/v1/overrun", 超额预算, 4, 1);
     变量 超额首答: 字符串 = 运行(超额代理, "provider must honor one output token");
     变量 超额次答: 字符串 = 运行(超额代理, "must remain blocked pending reconciliation");
-    如果 (字符串::包含(超额首答, "budget_overrun") == 1
-        && 字符串::包含(超额首答, "needs_reconciliation") == 1
+    如果 (字符串.包含(超额首答, "budget_overrun") == 1
+        && 字符串.包含(超额首答, "needs_reconciliation") == 1
         && 已用令牌(超额预算) == 6
         && 预算需对账(超额预算) == 1
         && 预算超额令牌(超额预算) == 1) {
@@ -281,7 +281,7 @@
             + " usage=" + 整数转字符串(已用令牌(超额预算))
             + " reconciliation=" + 整数转字符串(预算需对账(超额预算)));
     }
-    如果 (字符串::包含(超额次答, "needs_reconciliation") == 1) {
+    如果 (字符串.包含(超额次答, "needs_reconciliation") == 1) {
         IO.打印行("PASS provider_overrun_blocks_further_calls");
     } 否则 { IO.打印行("FAIL provider_overrun_second_response=" + 超额次答); }
     关闭代理(超额代理);
@@ -337,13 +337,13 @@
             IO.打印行("FAIL provider_received_tool_continuation");
         }
         变量 期望策略mt: 字符串 = "1,1,1," + 整数转字符串(默认最大令牌);
-        如果 (字符串::等于(记_budget_mt, "1") == 1
-            && 字符串::等于(记_exact_mt, "1") == 1
-            && 字符串::等于(记_tool_mt, "2,2") == 1
-            && 字符串::等于(记_retry_ok_mt, "1,1") == 1
-            && 字符串::等于(记_retry_ex_mt, "1,1,1") == 1
-            && 字符串::等于(记_overrun_mt, "1") == 1
-            && 字符串::等于(记_policy_mt, 期望策略mt) == 1) {
+        如果 (字符串.等于(记_budget_mt, "1") == 1
+            && 字符串.等于(记_exact_mt, "1") == 1
+            && 字符串.等于(记_tool_mt, "2,2") == 1
+            && 字符串.等于(记_retry_ok_mt, "1,1") == 1
+            && 字符串.等于(记_retry_ex_mt, "1,1,1") == 1
+            && 字符串.等于(记_overrun_mt, "1") == 1
+            && 字符串.等于(记_policy_mt, 期望策略mt) == 1) {
             IO.打印行("PASS provider_received_admitted_max_tokens");
         } 否则 {
             IO.打印行("FAIL provider_received_admitted_max_tokens policy=" + 记_policy_mt + " expected=" + 期望策略mt);

@@ -1,9 +1,9 @@
 ---
 name: qi-harness
-description: Build production LLM agents in the Qi (奇语) programming language using qi-harness v0.7.1+ — observable, retryable, cancellable, panic-isolated, and evaluable agent framework. Supports OpenAI/Anthropic/Gemini native protocols, Anthropic dual-breakpoint prompt caching with split static/dynamic system prompts (`配置动态系统提示`/`配置时间感知`), hierarchical cancellation tokens (`设置取消令牌`/`标准库.取消`), tool crash isolation (`tool_panic`), production guardrails (`启用生产护栏`: micro-compaction, output spill-to-disk, stuck detection, graceful max-step summary), L1-L3 autonomy & approval audit, concurrent subagent fan-out, streaming cancel & in-flight steer, acceptance sensors, multi-model failover routing, graph checkpoints/HITL, vector/graph RAG, MCP client/server, and OTLP tracing. Requires the qi-lang skill for base syntax.
+description: Build production LLM agents in the Qi (奇语) programming language using qi-harness v2.0.0+ — observable, retryable, cancellable, panic-isolated, and evaluable agent framework. Supports OpenAI/Anthropic/Gemini native protocols, Anthropic dual-breakpoint prompt caching with split static/dynamic system prompts (`配置动态系统提示`/`配置时间感知`), hierarchical cancellation tokens (`设置取消令牌`/`标准库.取消`), tool crash isolation (`tool_panic`), production guardrails (`启用生产护栏`: micro-compaction, output spill-to-disk, stuck detection, graceful max-step summary), L1-L3 autonomy & approval audit, concurrent subagent fan-out, streaming cancel & in-flight steer, acceptance sensors, multi-model failover routing, graph checkpoints/HITL, vector/graph RAG, MCP client/server, and OTLP tracing. Requires the qi-lang skill for base syntax.
 metadata:
   author: qilang
-  version: "1.2.0"
+  version: "2.0.0"
 ---
 
 # qi-harness — Qi 语言 LLM Agent 框架
@@ -305,8 +305,8 @@ agent 也可 `启用记忆(代理值, 库路径)` + `带记忆运行(代理值, 
 有向图编排 + 检查点持久化（SQLite），支持人在环路中断/恢复，进程崩溃可续跑：
 
 ```qi
-导入 Harness.图::{ 图, 创建图, 添加节点, 添加边, 运行图带检查点, 恢复图,
-                   是中断, 中断问题, 是完成, 有检查点, 终点 };
+导入 Harness.图::{ 图, 创建图, 添加节点, 添加边, 带检查点运行图, 恢复图,
+                   已中断, 中断问题, 已完成, 有检查点, 终点 };
 
 变量 g: 图 = 创建图();
 g = 添加节点(g, "问", 问处理);          // 节点处理器签名 函数(状态JSON): 状态JSON
@@ -314,8 +314,8 @@ g = 添加节点(g, "处理", 处理处理);
 g = 添加边(g, "问", "处理");
 g = 添加边(g, "处理", 终点());
 
-变量 结果 = 运行图带检查点(g, 库, "任务001", "问", "{}", 50);  // (图,库,运行ID,起点,初始状态,最大步数)
-如果 (是中断(结果) == 1) {                       // 节点可发起中断问人工
+变量 结果 = 带检查点运行图(g, 库, "任务001", "问", "{}", 50);  // (图,库,运行ID,起点,初始状态,最大步数)
+如果 (已中断(结果) == 1) {                       // 节点可发起中断问人工
     // …拿到人工回复后…
     结果 = 恢复图(g, 库, "任务001", 人工回复);  // 从检查点续跑
 }

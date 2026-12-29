@@ -42,7 +42,7 @@
     变量 新数: 整数 = 旧数 + 1;
     J.设置整数(流计数表, 提示, 新数);
     变量 旧串: 字符串 = J.获取字符串(流令牌表, 提示);
-    变量 新串: 字符串 = 如果 字符串::字节长度(旧串) == 0 { 整数转字符串(mt) } 否则 { 旧串 + "," + 整数转字符串(mt) };
+    变量 新串: 字符串 = 如果 字符串.字节长度(旧串) == 0 { 整数转字符串(mt) } 否则 { 旧串 + "," + 整数转字符串(mt) };
     J.设置字符串(流令牌表, 提示, 新串);
     同步.解锁(流锁);
     返回 新数;
@@ -82,9 +82,9 @@
         变量 msgs: 整数 = J.获取数组(根, "messages");
         如果 (msgs > 0) {
             变量 i: 整数 = J.数组长度(msgs) - 1;
-            当 (i >= 0) {
+            只要 i >= 0 {
                 变量 m: 整数 = J.数组获取对象(msgs, i);
-                如果 (字符串::等于(J.获取字符串(m, "role"), "user") == 1) {
+                如果 (字符串.等于(J.获取字符串(m, "role"), "user") == 1) {
                     提示 = J.获取字符串(m, "content");
                     跳出;
                 }
@@ -95,37 +95,37 @@
     }
     变量 第次: 整数 = 记流请求(提示, mt);
 
-    如果 (字符串::等于(提示, "retry") == 1 && 第次 == 1) {
+    如果 (字符串.等于(提示, "retry") == 1 && 第次 == 1) {
         假服发送JSON(客户端, 500, `{"error":{"message":"retry fixture 500"}}`);
         返回;
     }
-    如果 (字符串::等于(提示, "partial") == 1) {
+    如果 (字符串.等于(提示, "partial") == 1) {
         假服开始SSE(客户端);
         假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"partial"},"finish_reason":null}]}`);
         返回;
     }
-    如果 (字符串::等于(提示, "cancel") == 1) {
+    如果 (字符串.等于(提示, "cancel") == 1) {
         写成功流(客户端, "cancel-me", 1000, 1);
         返回;
     }
-    如果 (字符串::等于(提示, "unknown-usage") == 1) {
+    如果 (字符串.等于(提示, "unknown-usage") == 1) {
         写成功流(客户端, "ok-unknown-usage", 0, 0);
         返回;
     }
-    如果 (字符串::等于(提示, "stall-before-first") == 1) {
+    如果 (字符串.等于(提示, "stall-before-first") == 1) {
         假服开始SSE(客户端);
         时间.睡眠毫秒(250);
         假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"late"},"finish_reason":null}]}`);
         返回;
     }
-    如果 (字符串::等于(提示, "stall-midstream") == 1) {
+    如果 (字符串.等于(提示, "stall-midstream") == 1) {
         假服开始SSE(客户端);
         假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"before-stall"},"finish_reason":null}]}`);
         时间.睡眠毫秒(250);
         假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"late"},"finish_reason":null}]}`);
         返回;
     }
-    如果 (字符串::等于(提示, "total-deadline") == 1) {
+    如果 (字符串.等于(提示, "total-deadline") == 1) {
         假服开始SSE(客户端);
         假服发SSE数据(客户端, `{"choices":[{"index":0,"delta":{"content":"total"},"finish_reason":null}]}`);
         时间.睡眠毫秒(70);
@@ -147,12 +147,12 @@
 
 函数 接受事件(事件JSON: 字符串) : 整数 {
     事件数 = 事件数 + 1;
-    如果 (字符串::包含(事件JSON, "text.delta") == 1) { 文本事件数 = 文本事件数 + 1; }
+    如果 (字符串.包含(事件JSON, "text.delta") == 1) { 文本事件数 = 文本事件数 + 1; }
     返回 1;
 }
 
 函数 文本后取消(事件JSON: 字符串) : 整数 {
-    如果 (字符串::包含(事件JSON, "text.delta") == 1) { 返回 0; }
+    如果 (字符串.包含(事件JSON, "text.delta") == 1) { 返回 0; }
     返回 1;
 }
 
@@ -162,7 +162,7 @@
 }
 
 函数 抢占预留后栅栏(事件JSON: 字符串) : 整数 {
-    如果 (字符串::包含(事件JSON, "budget.reserved") == 1) {
+    如果 (字符串.包含(事件JSON, "budget.reserved") == 1) {
         变量 事件: 整数 = J.解码(事件JSON);
         变量 运行ID: 字符串 = J.获取字符串(事件, "run_id");
         数据库.执行(故障库, "UPDATE agent_runs SET lease_expires_at = 0 WHERE run_id = '" + 运行ID + "'");
@@ -172,7 +172,7 @@
 }
 
 函数 注入终态写失败(事件JSON: 字符串) : 整数 {
-    如果 (字符串::包含(事件JSON, "run.committing_final") == 1) {
+    如果 (字符串.包含(事件JSON, "run.committing_final") == 1) {
         变量 事件: 整数 = J.解码(事件JSON);
         变量 运行ID: 字符串 = J.获取字符串(事件, "run_id");
         数据库.执行(故障库, "CREATE TRIGGER terminal_commit_failure AFTER INSERT ON agent_run_events 
@@ -205,13 +205,13 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
 函数 入口() {
     变量 假服: 整数 = 0 - 1;
     基准地址 = 系统.获取环境变量("QI_TEST_URL");
-    如果 (字符串::字节长度(基准地址) == 0) {
+    如果 (字符串.字节长度(基准地址) == 0) {
         假服 = 启动假服务带连接处理(流假模型连接);
         基准地址 = 假服务地址(假服);
     }
     变量 路径: 字符串 = 系统.获取环境变量("QI_STREAM_TEST_DB");
     变量 临时库: 整数 = 0;
-    如果 (字符串::字节长度(路径) == 0) {
+    如果 (字符串.字节长度(路径) == 0) {
         路径 = 临时路径("qi_reliable_stream", ".db");
         临时库 = 1;
     }
@@ -226,8 +226,8 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 成功代理: 代理 = 新代理("/v1/success");
     变量 成功令牌: 取消令牌 = 创建取消令牌();
     变量 成功: 流运行结果 = 跑(作用域, 成功代理, "success", "req-success", 配置值, 成功令牌, 接受事件);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(成功), "completed") == 1
-        && 字符串::等于(流结果文本(成功), "ok-success") == 1, "success_completed");
+    通过 = 通过 + 断言(字符串.等于(流结果状态(成功), "completed") == 1
+        && 字符串.等于(流结果文本(成功), "ok-success") == 1, "success_completed");
     通过 = 通过 + 断言(底层模型.历史版本(成功代理.会话句柄) == 1, "success_committed_revision");
 
     变量 重试预算: 整数 = 创建预算(12, 0);
@@ -236,7 +236,7 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 重试代理: 代理 = 附加预算(新代理("/v1/retry"), 重试预算);
     变量 重试令牌: 取消令牌 = 创建取消令牌();
     变量 重试结果: 流运行结果 = 跑(作用域, 重试代理, "retry", "req-retry", 重试配置, 重试令牌, 接受事件);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(重试结果), "completed") == 1
+    通过 = 通过 + 断言(字符串.等于(流结果状态(重试结果), "completed") == 1
         && J.数组长度(J.解码(获取模型尝试JSON(库, 流结果运行ID(重试结果)))) == 2
         && J.数组长度(J.解码(获取运行预算JSON(库, 流结果运行ID(重试结果)))) == 2
         && 已用令牌(重试预算) == 9,
@@ -245,8 +245,8 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 部分代理: 代理 = 新代理("/v1/partial");
     变量 部分令牌: 取消令牌 = 创建取消令牌();
     变量 部分结果: 流运行结果 = 跑(作用域, 部分代理, "partial", "req-partial", 配置值, 部分令牌, 接受事件);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(部分结果), "incomplete") == 1
-        && 字符串::等于(流结果文本(部分结果), "partial") == 1
+    通过 = 通过 + 断言(字符串.等于(流结果状态(部分结果), "incomplete") == 1
+        && 字符串.等于(流结果文本(部分结果), "partial") == 1
         && J.数组长度(J.解码(获取模型尝试JSON(库, 流结果运行ID(部分结果)))) == 1,
         "partial_eof_not_retried");
     通过 = 通过 + 断言(底层模型.历史版本(部分代理.会话句柄) == 0, "partial_aborted_history");
@@ -254,7 +254,7 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 取消代理: 代理 = 新代理("/v1/cancel");
     变量 取消令牌值: 取消令牌 = 创建取消令牌();
     变量 取消结果: 流运行结果 = 跑(作用域, 取消代理, "cancel", "req-cancel", 配置值, 取消令牌值, 文本后取消);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(取消结果), "cancelled") == 1,
+    通过 = 通过 + 断言(字符串.等于(流结果状态(取消结果), "cancelled") == 1,
         "callback_zero_cancels");
     通过 = 通过 + 断言(底层模型.历史版本(取消代理.会话句柄) == 0, "cancel_does_not_commit");
 
@@ -266,10 +266,10 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 首输出结果: 流运行结果 = 跑(作用域, 首输出代理, "stall-before-first",
         "req-stall-before-first", 首输出配置, 首输出令牌, 接受事件);
     变量 首输出事件: 字符串 = 列出运行事件(库, 流结果运行ID(首输出结果), 0);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(首输出结果), "failed") == 1
-        && 字符串::包含(流结果错误JSON(首输出结果), "first_output_timeout") == 1
-        && 字符串::包含(首输出事件, "attempt.timeout") == 1
-        && 字符串::包含(获取模型尝试JSON(库, 流结果运行ID(首输出结果)), "timed_out") == 1
+    通过 = 通过 + 断言(字符串.等于(流结果状态(首输出结果), "failed") == 1
+        && 字符串.包含(流结果错误JSON(首输出结果), "first_output_timeout") == 1
+        && 字符串.包含(首输出事件, "attempt.timeout") == 1
+        && 字符串.包含(获取模型尝试JSON(库, 流结果运行ID(首输出结果)), "timed_out") == 1
         && 时间.当前毫秒() - 首输出开始 < 500,
         "stall_before_first_enforces_and_persists_timeout");
 
@@ -281,10 +281,10 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 空闲结果: 流运行结果 = 跑(作用域, 空闲代理, "stall-midstream",
         "req-stall-midstream", 空闲配置, 空闲令牌, 接受事件);
     变量 空闲事件: 字符串 = 列出运行事件(库, 流结果运行ID(空闲结果), 0);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(空闲结果), "incomplete") == 1
-        && 字符串::等于(流结果文本(空闲结果), "before-stall") == 1
-        && 字符串::包含(流结果错误JSON(空闲结果), "idle_timeout") == 1
-        && 字符串::包含(空闲事件, "attempt.timeout") == 1
+    通过 = 通过 + 断言(字符串.等于(流结果状态(空闲结果), "incomplete") == 1
+        && 字符串.等于(流结果文本(空闲结果), "before-stall") == 1
+        && 字符串.包含(流结果错误JSON(空闲结果), "idle_timeout") == 1
+        && 字符串.包含(空闲事件, "attempt.timeout") == 1
         && 时间.当前毫秒() - 空闲开始 < 500,
         "stall_midstream_enforces_idle_timeout");
 
@@ -294,9 +294,9 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 总超时令牌: 取消令牌 = 创建取消令牌();
     变量 总超时结果: 流运行结果 = 跑(作用域, 总超时代理, "total-deadline",
         "req-total-deadline", 总超时配置, 总超时令牌, 接受事件);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(总超时结果), "incomplete") == 1
-        && 字符串::包含(流结果错误JSON(总超时结果), "total_timeout") == 1
-        && 字符串::包含(列出运行事件(库, 流结果运行ID(总超时结果), 0), "attempt.timeout") == 1,
+    通过 = 通过 + 断言(字符串.等于(流结果状态(总超时结果), "incomplete") == 1
+        && 字符串.包含(流结果错误JSON(总超时结果), "total_timeout") == 1
+        && 字符串.包含(列出运行事件(库, 流结果运行ID(总超时结果), 0), "attempt.timeout") == 1,
         "total_deadline_enforced_while_reading");
 
     变量 幂等代理: 代理 = 新代理("/v1/idempotent");
@@ -306,15 +306,15 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 幂等令牌二: 取消令牌 = 创建取消令牌();
     重放数 = 0;
     变量 重复: 流运行结果 = 跑(作用域, 幂等代理, "idempotent", "req-idempotent", 配置值, 幂等令牌二, 接受重放);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(重复), "completed") == 1
-        && 字符串::等于(流结果运行ID(重复), 流结果运行ID(首次)) == 1
+    通过 = 通过 + 断言(字符串.等于(流结果状态(重复), "completed") == 1
+        && 字符串.等于(流结果运行ID(重复), 流结果运行ID(首次)) == 1
         && 重放数 == 流结果最后序号(首次), "duplicate_request_replays_events");
     通过 = 通过 + 断言(版本一 == 1 && 底层模型.历史版本(幂等代理.会话句柄) == 1,
         "duplicate_commits_history_once");
     变量 冲突令牌: 取消令牌 = 创建取消令牌();
     变量 冲突: 流运行结果 = 跑(作用域, 幂等代理, "different", "req-idempotent", 配置值, 冲突令牌, 接受事件);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(冲突), "failed") == 1
-        && 字符串::包含(流结果错误JSON(冲突), "idempotency_conflict") == 1,
+    通过 = 通过 + 断言(字符串.等于(流结果状态(冲突), "failed") == 1
+        && 字符串.包含(流结果错误JSON(冲突), "idempotency_conflict") == 1,
         "request_hash_conflict_before_provider");
     变量 增量重放: 整数 = 0;
     重放数 = 0;
@@ -326,7 +326,7 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
         "forged_scope_rejected");
     变量 猜测拒绝: 整数 = 1;
     变量 猜测: 整数 = 1000001;
-    当 (猜测 <= 1000064) {
+    只要 猜测 <= 1000064 {
         变量 猜测作用域: 可靠流作用域 = 新建 可靠流作用域 { 句柄: 猜测 };
         如果 (重放流事件(猜测作用域, 流结果运行ID(首次), 0, 接受重放) != 0 - 1) {
             猜测拒绝 = 0;
@@ -356,7 +356,7 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 拒绝令牌: 取消令牌 = 创建取消令牌();
     变量 拒绝结果: 流运行结果 = 跑(作用域, 拒绝代理, "budget-denied", "req-budget-denied",
         拒绝配置, 拒绝令牌, 接受事件);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(拒绝结果), "budget_exceeded") == 1,
+    通过 = 通过 + 断言(字符串.等于(流结果状态(拒绝结果), "budget_exceeded") == 1,
         "budget_denied_before_dispatch");
 
     变量 不足配置: 可靠流配置 = 配置可靠流预算预留(默认可靠流配置(), 4);
@@ -364,7 +364,7 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 不足令牌: 取消令牌 = 创建取消令牌();
     变量 不足结果: 流运行结果 = 跑(作用域, 不足代理, "x", "req-insufficient-reservation",
         不足配置, 不足令牌, 接受事件);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(不足结果), "budget_exceeded") == 1,
+    通过 = 通过 + 断言(字符串.等于(流结果状态(不足结果), "budget_exceeded") == 1,
         "insufficient_reservation_blocks_before_dispatch");
 
     变量 精确配置: 可靠流配置 = 配置可靠流预算预留(默认可靠流配置(), 5);
@@ -372,7 +372,7 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 精确令牌: 取消令牌 = 创建取消令牌();
     变量 精确结果: 流运行结果 = 跑(作用域, 精确代理, "x", "req-exact-bound",
         精确配置, 精确令牌, 接受事件);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(精确结果), "completed") == 1,
+    通过 = 通过 + 断言(字符串.等于(流结果状态(精确结果), "completed") == 1,
         "exact_reservation_bound_succeeds");
 
     变量 未知预算: 整数 = 创建预算(20, 0);
@@ -387,17 +387,17 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 未知重复令牌: 取消令牌 = 创建取消令牌();
     变量 未知重复: 流运行结果 = 跑(作用域, 未知代理, "unknown-usage", "req-unknown-usage",
         未知配置, 未知重复令牌, 接受重放);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(未知结果), "completed") == 1
-        && 字符串::等于(流结果状态(未知重复), "completed") == 1
-        && 字符串::等于(流结果运行ID(未知重复), 流结果运行ID(未知结果)) == 1
+    通过 = 通过 + 断言(字符串.等于(流结果状态(未知结果), "completed") == 1
+        && 字符串.等于(流结果状态(未知重复), "completed") == 1
+        && 字符串.等于(流结果运行ID(未知重复), 流结果运行ID(未知结果)) == 1
         && J.数组长度(J.解码(列出运行事件(库, 流结果运行ID(未知结果), 0))) == 未知事件数
         && 已用令牌(未知预算) == 9
         && J.获取整数(未知预留, "actual_tokens") == 9
-        && 字符串::等于(J.获取字符串(未知预留, "status"), "retained") == 1
-        && 字符串::等于(J.获取字符串(未知预留, "usage_status"), "usage_unknown") == 1
-        && 字符串::等于(J.获取字符串(J.数组获取对象(未知事件, 未知事件数 - 2), "type"),
+        && 字符串.等于(J.获取字符串(未知预留, "status"), "retained") == 1
+        && 字符串.等于(J.获取字符串(未知预留, "usage_status"), "usage_unknown") == 1
+        && 字符串.等于(J.获取字符串(J.数组获取对象(未知事件, 未知事件数 - 2), "type"),
             "budget.usage_unknown") == 1
-        && 字符串::等于(J.获取字符串(J.数组获取对象(未知事件, 未知事件数 - 1), "type"),
+        && 字符串.等于(J.获取字符串(J.数组获取对象(未知事件, 未知事件数 - 1), "type"),
             "run.completed") == 1,
         "unknown_usage_retains_conservative_reservation");
 
@@ -410,8 +410,8 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 恢复结果: 流运行结果 = 恢复过期可靠流运行(作用域, "run-recovery", 201, 接受事件);
     变量 恢复事件数: 整数 = J.数组长度(J.解码(列出运行事件(库, "run-recovery", 0)));
     变量 重复恢复: 流运行结果 = 恢复过期可靠流运行(作用域, "run-recovery", 202, 接受事件);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(恢复结果), "incomplete") == 1
-        && 字符串::等于(流结果状态(重复恢复), "incomplete") == 1
+    通过 = 通过 + 断言(字符串.等于(流结果状态(恢复结果), "incomplete") == 1
+        && 字符串.等于(流结果状态(重复恢复), "incomplete") == 1
         && 恢复事件数 == 2
         && J.数组长度(J.解码(列出运行事件(库, "run-recovery", 0))) == 2,
         "stale_run_recovery_is_terminal_and_idempotent");
@@ -423,8 +423,8 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
         "text.delta", 120, "{\"text\":\"persisted\"}", 1);
     变量 跨租户恢复: 流运行结果 = 恢复过期可靠流运行(其他租户作用域, "run-cross-recovery", 201, 接受事件);
     变量 跨会话恢复: 流运行结果 = 恢复过期可靠流运行(其他会话作用域, "run-cross-recovery", 201, 接受事件);
-    通过 = 通过 + 断言(字符串::包含(流结果错误JSON(跨租户恢复), "run_not_found") == 1
-        && 字符串::包含(流结果错误JSON(跨会话恢复), "run_not_found") == 1,
+    通过 = 通过 + 断言(字符串.包含(流结果错误JSON(跨租户恢复), "run_not_found") == 1
+        && 字符串.包含(流结果错误JSON(跨会话恢复), "run_not_found") == 1,
         "cross_tenant_and_session_recovery_rejected");
 
     变量 栅栏预算: 整数 = 创建预算(20, 0);
@@ -433,10 +433,10 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 栅栏结果: 流运行结果 = 跑(作用域, 栅栏代理, "stale-fence", "req-stale-fence",
         未知配置, 栅栏令牌, 抢占预留后栅栏);
     变量 栅栏预留: 整数 = J.数组获取对象(J.解码(获取运行预算JSON(库, 流结果运行ID(栅栏结果))), 0);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(栅栏结果), "stale_writer") == 1
+    通过 = 通过 + 断言(字符串.等于(流结果状态(栅栏结果), "stale_writer") == 1
         && 已用令牌(栅栏预算) == 9
-        && 字符串::等于(J.获取字符串(栅栏预留, "status"), "retained") == 1
-        && 字符串::等于(J.获取字符串(栅栏预留, "usage_status"), "usage_unknown") == 1,
+        && 字符串.等于(J.获取字符串(栅栏预留, "status"), "retained") == 1
+        && 字符串.等于(J.获取字符串(栅栏预留, "usage_status"), "usage_unknown") == 1,
         "stale_fence_cleans_both_budget_ledgers");
 
     数据库.执行(库, "CREATE TABLE reliable_deferred_parent (id TEXT PRIMARY KEY)");
@@ -445,8 +445,8 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
     变量 终态令牌: 取消令牌 = 创建取消令牌();
     变量 终态失败: 流运行结果 = 跑(作用域, 终态代理, "terminal-failure", "req-terminal-failure",
         配置值, 终态令牌, 注入终态写失败);
-    通过 = 通过 + 断言(字符串::等于(流结果状态(终态失败), "needs_reconciliation") == 1
-        && 字符串::等于(流结果状态(终态失败), "completed") == 0,
+    通过 = 通过 + 断言(字符串.等于(流结果状态(终态失败), "needs_reconciliation") == 1
+        && 字符串.等于(流结果状态(终态失败), "completed") == 0,
         "terminal_write_failure_never_reports_completed");
 
     如果 (通过 == 26) { IO.打印行("PASS reliable_stream_total_26"); }
@@ -472,10 +472,10 @@ BEGIN INSERT INTO reliable_deferred_child(id) VALUES ('missing-terminal'); END")
             计数对 = 0;
         }
         变量 令牌对: 整数 = 1;
-        如果 (字符串::等于(J.获取字符串(流令牌表, "retry"), "1,1") == 0
-            || 字符串::等于(J.获取字符串(流令牌表, "x"), "1") == 0
-            || 字符串::等于(J.获取字符串(流令牌表, "unknown-usage"), "1") == 0
-            || 字符串::等于(J.获取字符串(流令牌表, "stale-fence"), "2") == 0) {
+        如果 (字符串.等于(J.获取字符串(流令牌表, "retry"), "1,1") == 0
+            || 字符串.等于(J.获取字符串(流令牌表, "x"), "1") == 0
+            || 字符串.等于(J.获取字符串(流令牌表, "unknown-usage"), "1") == 0
+            || 字符串.等于(J.获取字符串(流令牌表, "stale-fence"), "2") == 0) {
             令牌对 = 0;
         }
         同步.解锁(流锁);

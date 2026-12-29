@@ -75,7 +75,7 @@
     断言(u1 >= 0, "更新幂等工具执行结果为 succeeded")
     变量 重复处置: 字符串 = 处置重复工具执行JSON(库, 运行ID, "worker-dead", 栅栏1, "streaming", 1370,
         "exec-idem-1", "扣款工具", "arg-hash-1", "idem-order-99")
-    断言(字符串::包含(重复处置, "RCPT-99") == 1, "重复执行带幂等键工具直接复用已持久化结果，不重复产生副作用")
+    断言(字符串.包含(重复处置, "RCPT-99") == 1, "重复执行带幂等键工具直接复用已持久化结果，不重复产生副作用")
 
     // 2b. 无幂等键的工具：派发中途崩溃 -> 标记为 ambiguous + reconciliation_status=required
     变量 t2: 整数 = 创建工具执行(库, 运行ID, "worker-dead", 栅栏1, "streaming", 1380,
@@ -85,7 +85,7 @@
         "exec-nonidem-2", "{\"reason\":\"worker_crash_mid_dispatch\"}")
     断言(m2 >= 0, "无幂等键工具派发崩溃被标记为不确定状态")
     变量 查2: 字符串 = 获取工具执行JSON(库, "exec-nonidem-2")
-    断言(字符串::包含(查2, "ambiguous") == 1 && 字符串::包含(查2, "required") == 1,
+    断言(字符串.包含(查2, "ambiguous") == 1 && 字符串.包含(查2, "required") == 1,
         "工具执行日志记录 status=ambiguous 与 reconciliation_status=required")
 
     // ── 场景 3：客户端断线后按序号 seq=1 重连精确补发 ────────────────
@@ -107,7 +107,7 @@
         "{\"code\":\"stream_interrupted\",\"recovered\":true}")
     断言(恢复态 >= 0, "过期的流式崩溃运行被安全恢复终结")
     变量 行JSON: 字符串 = 获取代理运行JSON(库, 运行ID)
-    断言(字符串::包含(行JSON, "\"partial_output_committed\":1") == 1 || 字符串::包含(行JSON, "failed") == 1,
+    断言(字符串.包含(行JSON, "\"partial_output_committed\":1") == 1 || 字符串.包含(行JSON, "failed") == 1,
         "运行主表保留部分已提交输出标记与终结状态")
 
     // ── 场景 4：会话存储（普通流式持久化）与运行日志语义一致性 ────────
@@ -119,7 +119,7 @@
     追加助手最终消息(会话库, "sess-1", "已完成扣款，回执号 RCPT-99")
     完成会话轮(会话库, "sess-1", 轮ID)
     变量 条目JSON: 字符串 = 导出持久会话JSON(会话库, "sess-1")
-    断言(字符串::包含(条目JSON, "RCPT-99") == 1 && 字符串::包含(条目JSON, "已完成扣款") == 1,
+    断言(字符串.包含(条目JSON, "RCPT-99") == 1 && 字符串.包含(条目JSON, "已完成扣款") == 1,
         "会话存储完整持久化用户消息、工具结果与最终回复，与运行日志一致")
 
     关闭会话存储(会话库)

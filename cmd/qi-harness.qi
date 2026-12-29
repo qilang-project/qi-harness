@@ -24,7 +24,7 @@
 };
 
 函数 已设置(名字: 字符串, 内容: 字符串) : 整数 {
-    如果 (字符串::字节长度(内容) > 0) {
+    如果 (字符串.字节长度(内容) > 0) {
         IO.打印行("  OK      " + 名字);
         返回 1;
     }
@@ -139,7 +139,7 @@
 
 函数 执行会话显示(上下文值: 上下文) : 整数 {
     变量 会话ID: 字符串 = 值(上下文值, "session-id");
-    如果 (字符串::字节长度(会话ID) == 0) { 返回 失败退出("session-id is required", 0); }
+    如果 (字符串.字节长度(会话ID) == 0) { 返回 失败退出("session-id is required", 0); }
     变量 库: 整数 = 打开CLI数据库(上下文值);
     如果 (库 <= 0) { 返回 失败退出("could not open the session database", 0); }
     如果 (会话存在(库, 会话ID) == 0) {
@@ -154,7 +154,7 @@
 
 函数 执行会话路径(上下文值: 上下文) : 整数 {
     变量 会话ID: 字符串 = 值(上下文值, "session-id");
-    如果 (字符串::字节长度(会话ID) == 0) { 返回 失败退出("session-id is required", 0); }
+    如果 (字符串.字节长度(会话ID) == 0) { 返回 失败退出("session-id is required", 0); }
     变量 库: 整数 = 打开CLI数据库(上下文值);
     如果 (库 <= 0) { 返回 失败退出("could not open the session database", 0); }
     如果 (会话存在(库, 会话ID) == 0) {
@@ -167,12 +167,12 @@
 
 函数 执行会话恢复信息(上下文值: 上下文) : 整数 {
     变量 会话ID: 字符串 = 值(上下文值, "session-id");
-    如果 (字符串::字节长度(会话ID) == 0) { 返回 失败退出("session-id is required", 0); }
+    如果 (字符串.字节长度(会话ID) == 0) { 返回 失败退出("session-id is required", 0); }
     变量 库: 整数 = 打开CLI数据库(上下文值);
     如果 (库 <= 0) { 返回 失败退出("could not open the session database", 0); }
     如果 (会话存在(库, 会话ID) == 0) { 返回 失败退出("session not found: " + 会话ID, 库); }
     变量 信息: 字符串 = CLI恢复信息JSON(会话ID, 当前会话叶(库, 会话ID), 当前会话路径(库, 会话ID));
-    如果 (字符串::字节长度(信息) == 0) { 返回 失败退出("could not inspect restore path", 库); }
+    如果 (字符串.字节长度(信息) == 0) { 返回 失败退出("could not inspect restore path", 库); }
     IO.打印行(信息);
     关闭会话存储(库);
     返回 0;
@@ -181,15 +181,15 @@
 函数 执行会话导出(上下文值: 上下文) : 整数 {
     变量 会话ID: 字符串 = 值(上下文值, "session-id");
     变量 输出路径: 字符串 = 值(上下文值, "file");
-    如果 (字符串::字节长度(会话ID) == 0) { 返回 失败退出("session-id is required", 0); }
-    如果 (字符串::字节长度(输出路径) == 0) { 返回 失败退出("export file is required", 0); }
+    如果 (字符串.字节长度(会话ID) == 0) { 返回 失败退出("session-id is required", 0); }
+    如果 (字符串.字节长度(输出路径) == 0) { 返回 失败退出("export file is required", 0); }
     变量 库: 整数 = 打开CLI数据库(上下文值);
     如果 (库 <= 0) { 返回 失败退出("could not open the session database", 0); }
     如果 (会话存在(库, 会话ID) == 0) {
         返回 失败退出("session not found: " + 会话ID, 库);
     }
     变量 导出JSON: 字符串 = 导出持久会话JSON(库, 会话ID);
-    如果 (字符串::字节长度(导出JSON) == 0) {
+    如果 (字符串.字节长度(导出JSON) == 0) {
         返回 失败退出("session export failed: " + 会话ID, 库);
     }
     如果 (IO.写入文件(输出路径, 导出JSON) <= 0) {
@@ -202,10 +202,10 @@
 
 函数 执行会话导入(上下文值: 上下文) : 整数 {
     变量 输入路径: 字符串 = 值(上下文值, "file");
-    如果 (字符串::字节长度(输入路径) == 0) { 返回 失败退出("import file is required", 0); }
+    如果 (字符串.字节长度(输入路径) == 0) { 返回 失败退出("import file is required", 0); }
     如果 (IO.文件存在(输入路径) == 0) { 返回 失败退出("import file not found: " + 输入路径, 0); }
     变量 导入JSON: 字符串 = IO.读取文件(输入路径);
-    如果 (字符串::字节长度(导入JSON) == 0) {
+    如果 (字符串.字节长度(导入JSON) == 0) {
         返回 失败退出("import file is empty or unreadable: " + 输入路径, 0);
     }
     变量 库: 整数 = 打开CLI数据库(上下文值);
@@ -225,15 +225,15 @@
 函数 执行会话分支(上下文值: 上下文) : 整数 {
     变量 会话ID: 字符串 = 值(上下文值, "session-id");
     变量 条目ID: 字符串 = 值(上下文值, "entry-id");
-    如果 (字符串::字节长度(会话ID) == 0) { 返回 失败退出("session-id is required", 0); }
-    如果 (字符串::字节长度(条目ID) == 0) { 返回 失败退出("entry-id is required", 0); }
+    如果 (字符串.字节长度(会话ID) == 0) { 返回 失败退出("session-id is required", 0); }
+    如果 (字符串.字节长度(条目ID) == 0) { 返回 失败退出("entry-id is required", 0); }
     变量 库: 整数 = 打开CLI数据库(上下文值);
     如果 (库 <= 0) { 返回 失败退出("could not open the session database", 0); }
     如果 (会话存在(库, 会话ID) == 0) {
         返回 失败退出("session not found: " + 会话ID, 库);
     }
     设置当前会话叶(库, 会话ID, 条目ID);
-    如果 (字符串::等于(当前会话叶(库, 会话ID), 条目ID) == 0) {
+    如果 (字符串.等于(当前会话叶(库, 会话ID), 条目ID) == 0) {
         返回 失败退出("entry not found in session " + 会话ID + ": " + 条目ID, 库);
     }
     关闭会话存储(库);

@@ -57,14 +57,14 @@
 
     变量 开发: 整数 = 创建开发出站策略();
     通过 = 通过 + 断言(出站网址允许(开发, "http://127.0.0.1:43510/v1") == 1, "explicit_dev_local_http");
-    通过 = 通过 + 断言(字符串::字节长度(连接MCP_http按策略(生产, "https://93.184.216.34/mcp")) == 0,
+    通过 = 通过 + 断言(字符串.字节长度(连接MCP_http按策略(生产, "https://93.184.216.34/mcp")) == 0,
         "mcp_production_http_redirect_fail_closed");
-    通过 = 通过 + 断言(字符串::字节长度(发送请求("mcpr|0|1|forged", "tools/list", "{}")) == 0,
+    通过 = 通过 + 断言(字符串.字节长度(发送请求("mcpr|0|1|forged", "tools/list", "{}")) == 0,
         "mcp_forged_descriptor_denied");
-    通过 = 通过 + 断言(字符串::字节长度(发送请求("mcpc|1", "tools/list", "{}")) == 0,
+    通过 = 通过 + 断言(字符串.字节长度(发送请求("mcpc|1", "tools/list", "{}")) == 0,
         "mcp_legacy_raw_descriptor_denied");
     通过 = 通过 + 断言(关闭MCP("mcpr|0|1|forged") == 0, "mcp_forged_descriptor_close_denied");
-    通过 = 通过 + 断言(字符串::字节长度(MCP请求(1, "tools/list", "{}")) == 0,
+    通过 = 通过 + 断言(字符串.字节长度(MCP请求(1, "tools/list", "{}")) == 0,
         "mcp_raw_integer_denied");
 
     通过 = 通过 + 断言(添加MCP命令清单(生产, "bad-latest", "npx",
@@ -76,13 +76,13 @@
     通过 = 通过 + 断言(添加MCP命令清单(生产, "fixed", "/opt/qi/mcp-server",
         "[\"--stdio\"]", "[\"SAFE_FLAG\"]") == 1, "mcp_fixed_executable_allowed");
     通过 = 通过 + 断言(MCP清单索引(生产, "fixed") >= 0, "mcp_manifest_registered");
-    通过 = 通过 + 断言(字符串::字节长度(连接MCP_stdio按策略(生产, "fixed", "[]")) == 0,
+    通过 = 通过 + 断言(字符串.字节长度(连接MCP_stdio按策略(生产, "fixed", "[]")) == 0,
         "mcp_production_env_inheritance_fail_closed");
     变量 清洁: 字符串 = MCP清理环境(生产, "fixed",
         "[{\"name\":\"SAFE_FLAG\",\"value\":\"1\"},{\"name\":\"AWS_SECRET_ACCESS_KEY\",\"value\":\"secret\"},{\"name\":\"HTTPS_PROXY\",\"value\":\"http://proxy\"}]");
-    通过 = 通过 + 断言(字符串::包含(清洁, "SAFE_FLAG") == 1, "mcp_allowed_env_retained");
-    通过 = 通过 + 断言(字符串::包含(清洁, "AWS_SECRET_ACCESS_KEY") == 0, "mcp_secret_env_stripped");
-    通过 = 通过 + 断言(字符串::包含(清洁, "HTTPS_PROXY") == 0, "mcp_proxy_env_stripped");
+    通过 = 通过 + 断言(字符串.包含(清洁, "SAFE_FLAG") == 1, "mcp_allowed_env_retained");
+    通过 = 通过 + 断言(字符串.包含(清洁, "AWS_SECRET_ACCESS_KEY") == 0, "mcp_secret_env_stripped");
+    通过 = 通过 + 断言(字符串.包含(清洁, "HTTPS_PROXY") == 0, "mcp_proxy_env_stripped");
 
     如果 (通过 == 38) { IO.打印行("PASS outbound_policy_total_38"); }
     否则 { IO.打印行("FAIL outbound_policy_total=" + 整数转字符串(通过)); }

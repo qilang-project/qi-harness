@@ -2,6 +2,30 @@
 
 Each release identifies breaking changes here and in `CHANGELOG.md`.
 
+## Migrating to 2.0.0
+
+### Qi v3 Toolchain & Dependencies
+
+- Requires Qi `2026.12.29-1` or newer (v3 syntax, block-level `实现`, dot module access, and canonical Chinese stdlib naming).
+- Dependencies updated to `Web = "0.6.0"`, `Graph = "0.4.0"`, and dev dependency `CLI = "2026.1229.1"`.
+
+### Renamed Public Functions
+
+Replace the old identifiers across call sites and imports:
+
+| Removed (`1.x`) | Replacement (`2.0.0`) | Module |
+|---|---|---|
+| `是中断` | `已中断` | `Harness.图` |
+| `是完成` | `已完成` | `Harness.图` |
+| `运行图带检查点` | `带检查点运行图` | `Harness.图` |
+| `是节点已完成` | `节点已完成` | `Harness.图` |
+| `是运行完成` | `运行已完成` | `Harness.图` |
+| `运行图工作流带检查点` | `带检查点运行图工作流` | `Harness.图工作流` |
+| `是失败` | `已失败` | `Harness.重试` |
+| `是钩子拒绝` | `为钩子拒绝` | `Harness.策略` |
+| `是本地嵌入` | `为本地嵌入` | `Harness.向量记忆` |
+| `是推理在前` | `推理在前` | `Harness.文本转查询` |
+
 ## Migrating to 1.0.0
 
 ### Tool Permissions

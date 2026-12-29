@@ -33,7 +33,7 @@
 }
 
 函数 看板假模型(路径: 字符串, 请求体: 字符串) : 字符串 {
-    如果 (字符串::包含(请求体, "fixture-result") == 1) {
+    如果 (字符串.包含(请求体, "fixture-result") == 1) {
         返回 假模型文本JSON("tool-finished");
     }
     返回 假模型工具JSON("call_fixture_1", "fixture_echo", `{"text":"ping"}`);
@@ -44,7 +44,7 @@
     如果 (偏移 < 0) { 偏移 = 0 - 偏移; }
     变量 端口: 整数 = 38000 + 偏移;
     变量 试: 整数 = 0;
-    当 (网络.端口可用(端口) == 0 && 试 < 200) {
+    只要 网络.端口可用(端口) == 0 && 试 < 200 {
         端口 = 端口 + 1;
         试 = 试 + 1;
     }
@@ -57,7 +57,7 @@
     设置观测台标题("观测台自测");
     开观测台(端口);
     变量 等: 整数 = 0;
-    当 (网络.端口可用(端口) == 1 && 等 < 100) {
+    只要 网络.端口可用(端口) == 1 && 等 < 100 {
         时间.睡眠毫秒(10);
         等 = 等 + 1;
     }
@@ -74,35 +74,35 @@
         处理: fixture_echo,
     });
     变量 回复: 字符串 = 运行(代理值, "call the fixture tool");
-    断言(字符串::等于(回复, "tool-finished") == 1, "看板 agent 跑通");
+    断言(字符串.等于(回复, "tool-finished") == 1, "看板 agent 跑通");
 
     // 1. 抓看板首页 HTML
     变量 根地址: 字符串 = "http://127.0.0.1:" + 整数转字符串(端口);
     断言(HTTP.获取状态码(根地址 + "/") == 200, "看板页返回 200");
-    变量 页面: 字符串 = HTTP.获取(根地址 + "/");
-    断言(字符串::包含(页面, "观测台自测") == 1, "标题用的是设置的那个");
-    断言(字符串::包含(页面, `id="qi-live"`) == 1, "有 LiveView 挂载点");
-    断言(字符串::包含(页面, "qiSend") == 1, "带上了实时运行时");
-    断言(字符串::包含(页面, "setInterval") == 1, "带上了定时刷新脚本");
-    断言(字符串::包含(页面, "看板自测代理") == 1, "左栏列出了这次运行");
-    断言(字符串::包含(页面, "fixture_echo") == 1, "瀑布图上显示的是工具名");
-    断言(字符串::包含(页面, "obs-bar") == 1, "画出了瀑布条");
-    断言(字符串::包含(页面, "kind-llm") == 1 && 字符串::包含(页面, "kind-tool") == 1,
+    变量 页面: 字符串 = HTTP.GET(根地址 + "/");
+    断言(字符串.包含(页面, "观测台自测") == 1, "标题用的是设置的那个");
+    断言(字符串.包含(页面, `id="qi-live"`) == 1, "有 LiveView 挂载点");
+    断言(字符串.包含(页面, "qiSend") == 1, "带上了实时运行时");
+    断言(字符串.包含(页面, "setInterval") == 1, "带上了定时刷新脚本");
+    断言(字符串.包含(页面, "看板自测代理") == 1, "左栏列出了这次运行");
+    断言(字符串.包含(页面, "fixture_echo") == 1, "瀑布图上显示的是工具名");
+    断言(字符串.包含(页面, "obs-bar") == 1, "画出了瀑布条");
+    断言(字符串.包含(页面, "kind-llm") == 1 && 字符串.包含(页面, "kind-tool") == 1,
         "llm/tool 分别着色");
 
     // 2. 抓 /metrics
     断言(HTTP.获取状态码(根地址 + "/metrics") == 200, "/metrics 返回 200");
-    变量 指标: 字符串 = HTTP.获取(根地址 + "/metrics");
-    断言(字符串::包含(指标, "harness_agent_runs_total") == 1, "/metrics 有 harness_agent_runs_total");
-    断言(字符串::包含(指标, "harness_llm_calls_total") == 1, "/metrics 有 harness_llm_calls_total");
-    断言(字符串::包含(指标, "harness_llm_duration_seconds") == 1, "/metrics 有 harness_llm_duration_seconds");
-    断言(字符串::包含(指标, "harness_llm_tokens_total") == 1, "/metrics 有 harness_llm_tokens_total");
-    断言(字符串::包含(指标, "harness_tool_calls_total") == 1, "/metrics 有 harness_tool_calls_total");
-    断言(字符串::包含(指标, "harness_tool_duration_seconds") == 1, "/metrics 有 harness_tool_duration_seconds");
-    断言(字符串::包含(指标, "# TYPE harness_llm_duration_seconds histogram") == 1, "LLM 时延是直方图");
-    断言(字符串::包含(指标, `le="60"`) == 1 || 字符串::包含(指标, `le="60.0"`) == 1, "LLM 直方图用的是慢桶");
-    断言(字符串::包含(指标, `tool="fixture_echo"`) == 1, "工具指标带 tool 标签");
-    断言(字符串::包含(指标, `run="`) == 0 && 字符串::包含(指标, "run_id") == 0,
+    变量 指标: 字符串 = HTTP.GET(根地址 + "/metrics");
+    断言(字符串.包含(指标, "harness_agent_runs_total") == 1, "/metrics 有 harness_agent_runs_total");
+    断言(字符串.包含(指标, "harness_llm_calls_total") == 1, "/metrics 有 harness_llm_calls_total");
+    断言(字符串.包含(指标, "harness_llm_duration_seconds") == 1, "/metrics 有 harness_llm_duration_seconds");
+    断言(字符串.包含(指标, "harness_llm_tokens_total") == 1, "/metrics 有 harness_llm_tokens_total");
+    断言(字符串.包含(指标, "harness_tool_calls_total") == 1, "/metrics 有 harness_tool_calls_total");
+    断言(字符串.包含(指标, "harness_tool_duration_seconds") == 1, "/metrics 有 harness_tool_duration_seconds");
+    断言(字符串.包含(指标, "# TYPE harness_llm_duration_seconds histogram") == 1, "LLM 时延是直方图");
+    断言(字符串.包含(指标, `le="60"`) == 1 || 字符串.包含(指标, `le="60.0"`) == 1, "LLM 直方图用的是慢桶");
+    断言(字符串.包含(指标, `tool="fixture_echo"`) == 1, "工具指标带 tool 标签");
+    断言(字符串.包含(指标, `run="`) == 0 && 字符串.包含(指标, "run_id") == 0,
         "指标标签里没有高基数 run id");
 
     // 3. 实时 WebSocket：__订阅__ / 刷新 / 选运行
@@ -111,26 +111,26 @@
     如果 (ws >= 0) {
         WS.发送文本(ws, `{"event":"__订阅__","payload":{}}`);
         变量 首帧: 字符串 = WS.接收文本超时(ws, 5000);
-        断言(字符串::包含(首帧, `"html"`) == 1, "连上就收到一帧初始渲染");
-        断言(字符串::包含(首帧, "看板自测代理") == 1, "初始帧里有运行记录");
+        断言(字符串.包含(首帧, `"html"`) == 1, "连上就收到一帧初始渲染");
+        断言(字符串.包含(首帧, "看板自测代理") == 1, "初始帧里有运行记录");
 
         WS.发送文本(ws, `{"event":"刷新","payload":{}}`);
         变量 刷帧: 字符串 = WS.接收文本超时(ws, 5000);
-        断言(字符串::包含(刷帧, `"html"`) == 1 || 字符串::包含(刷帧, `"commands"`) == 1 || 字符串::包含(刷帧, `"patch"`) == 1,
+        断言(字符串.包含(刷帧, `"html"`) == 1 || 字符串.包含(刷帧, `"commands"`) == 1 || 字符串.包含(刷帧, `"patch"`) == 1,
             "刷新事件能拿到下行帧");
 
         // 从页面抠出 data-value-run="..."
         变量 标记: 字符串 = `data-value-run="`;
-        变量 位置: 整数 = 字符串::查找(页面, 标记);
+        变量 位置: 整数 = 字符串.查找(页面, 标记);
         断言(位置 >= 0, "页面里有可点的运行项");
         如果 (位置 >= 0) {
-            变量 余: 字符串 = 字符串::子串从位置(页面, 位置 + 字符串::字节长度(标记));
-            变量 引尾: 整数 = 字符串::查找(余, `"`);
+            变量 余: 字符串 = 字符串.从位置取子串(页面, 位置 + 字符串.字节长度(标记));
+            变量 引尾: 整数 = 字符串.查找(余, `"`);
             如果 (引尾 > 0) {
-                变量 运行ID: 字符串 = 字符串::子串(余, 0, 引尾);
+                变量 运行ID: 字符串 = 字符串.子串(余, 0, 引尾);
                 WS.发送文本(ws, "{\"event\":\"选运行\",\"payload\":{\"run\":\"" + 运行ID + "\"}}");
                 变量 选帧: 字符串 = WS.接收文本超时(ws, 5000);
-                断言(字符串::包含(选帧, `"html"`) == 1 || 字符串::包含(选帧, `"commands"`) == 1 || 字符串::包含(选帧, `"patch"`) == 1,
+                断言(字符串.包含(选帧, `"html"`) == 1 || 字符串.包含(选帧, `"commands"`) == 1 || 字符串.包含(选帧, `"patch"`) == 1,
                     "选运行能拿到下行帧");
             }
         }

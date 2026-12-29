@@ -1,6 +1,6 @@
 [包]
 名称 = "Harness"
-版本 = "1.2.0"
+版本 = "2.0.0"
 入口 = "Harness.qi"
 
 [源码]
@@ -22,13 +22,13 @@
 [元数据]
 描述 = "qi-harness — LLM agent 框架，基于 Martin Fowler harness engineering 模式"
 作者 = "Qi Language Team"
-最低Qi版本 = "2026.12.28-2"
-Qi源码基线 = "qi@63404ff + qi-runtime@1fd152f + qi-gui@ab75cf0"
+最低Qi版本 = "2026.12.29-1"
+Qi源码基线 = "qi 2026.12.29-1"
 
 [依赖]
-Web = "0.3.2"
-Graph = "0.3.0"
+Web = "0.6.0"
+Graph = "0.4.0"
 
 # 只有 示例 / 命令行 / 服务 / 测试 用得到，库代码不用。装这个包的人不必跟着装。
 [开发依赖]
-CLI = "2026.424.1"
+CLI = "2026.1229.1"

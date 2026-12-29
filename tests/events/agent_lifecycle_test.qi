@@ -26,26 +26,26 @@
     如果 (事件数 > 0) { 事件顺序 = 事件顺序 + ","; }
     事件顺序 = 事件顺序 + 类型值;
     如果 (事件数 == 0) { 首运行ID = 运行ID; }
-    如果 (字符串::字节长度(运行ID) == 0 || 字符串::等于(运行ID, 首运行ID) == 0) {
+    如果 (字符串.字节长度(运行ID) == 0 || 字符串.等于(运行ID, 首运行ID) == 0) {
         元数据正确 = 0;
     }
-    如果 (字符串::等于(轮次ID, "turn-1") == 0) { 元数据正确 = 0; }
-    如果 (字符串::等于(J.获取字符串(根, "agent"), "agent-lifecycle-test") == 0) {
+    如果 (字符串.等于(轮次ID, "turn-1") == 0) { 元数据正确 = 0; }
+    如果 (字符串.等于(J.获取字符串(根, "agent"), "agent-lifecycle-test") == 0) {
         元数据正确 = 0;
     }
-    如果 (字符串::等于(类型值, "llm_start") == 1 || 字符串::等于(类型值, "llm_end") == 1) {
-        如果 (字符串::等于(步骤ID, "step-0") == 0 && 字符串::等于(步骤ID, "step-1") == 0) {
+    如果 (字符串.等于(类型值, "llm_start") == 1 || 字符串.等于(类型值, "llm_end") == 1) {
+        如果 (字符串.等于(步骤ID, "step-0") == 0 && 字符串.等于(步骤ID, "step-1") == 0) {
             元数据正确 = 0;
         }
     }
-    如果 (字符串::等于(类型值, "tool_start") == 1 || 字符串::等于(类型值, "tool_end") == 1) {
-        如果 (字符串::等于(步骤ID, "step-0-tool-0") == 0) { 元数据正确 = 0; }
+    如果 (字符串.等于(类型值, "tool_start") == 1 || 字符串.等于(类型值, "tool_end") == 1) {
+        如果 (字符串.等于(步骤ID, "step-0-tool-0") == 0) { 元数据正确 = 0; }
     }
-    如果 (字符串::等于(类型值, "error") == 1) {
+    如果 (字符串.等于(类型值, "error") == 1) {
         变量 载荷: 整数 = J.获取对象(根, "payload");
         如果 (载荷 > 0
-            && 字符串::等于(J.获取字符串(载荷, "source"), "retry") == 1
-            && 字符串::等于(J.获取字符串(载荷, "reason"), "exhausted") == 1
+            && 字符串.等于(J.获取字符串(载荷, "source"), "retry") == 1
+            && 字符串.等于(J.获取字符串(载荷, "reason"), "exhausted") == 1
             && J.获取整数(载荷, "attempt") == 1
             && J.获取整数(载荷, "max_attempts") == 1) {
             重试错误正确 = 1;
@@ -66,12 +66,12 @@
 }
 
 函数 生命周期假模型(路径: 字符串, 请求体: 字符串) : 字符串 {
-    如果 (字符串::包含(路径, "/slow/") == 1) {
+    如果 (字符串.包含(路径, "/slow/") == 1) {
         时间.睡眠毫秒(2200);
         返回 假模型文本JSON("too-late");
     }
-    如果 (字符串::包含(路径, "/tool/") == 1) {
-        如果 (字符串::包含(请求体, "fixture-result") == 1) {
+    如果 (字符串.包含(路径, "/tool/") == 1) {
+        如果 (字符串.包含(请求体, "fixture-result") == 1) {
             返回 假模型文本JSON("tool-finished");
         }
         返回 假模型工具JSON("call_fixture_1", "fixture_echo", "{\"text\":\"ping\"}");
@@ -82,7 +82,7 @@
 函数 入口() {
     变量 假服: 整数 = 0 - 1;
     变量 基准地址: 字符串 = 系统.获取环境变量("QI_TEST_URL");
-    如果 (字符串::字节长度(基准地址) == 0) {
+    如果 (字符串.字节长度(基准地址) == 0) {
         假服 = 启动假服务带处理(生命周期假模型);
         基准地址 = 假服务地址(假服);
     }
@@ -101,8 +101,8 @@
 
     变量 回复: 字符串 = 运行(代理值, "call the fixture tool");
     变量 期望: 字符串 = "agent_start,turn_start,llm_start,llm_end,tool_start,tool_end,llm_start,llm_end,turn_end,agent_end";
-    断言(字符串::等于(回复, "tool-finished"), "agent_lifecycle_result");
-    断言(字符串::等于(事件顺序, 期望), "agent_lifecycle_order");
+    断言(字符串.等于(回复, "tool-finished"), "agent_lifecycle_result");
+    断言(字符串.等于(事件顺序, 期望), "agent_lifecycle_order");
     断言(事件数 == 10, "agent_lifecycle_count");
     断言(元数据正确, "agent_lifecycle_metadata");
 
@@ -128,7 +128,7 @@
     变量 错误回复: 字符串 = 运行(错误代理, "timeout fixture");
     变量 错误期望: 字符串 = "agent_start,turn_start,llm_start,error,llm_end,turn_end,agent_end";
     断言(错误类别(错误回复) != 0, "agent_lifecycle_error_result");
-    断言(字符串::等于(事件顺序, 错误期望), "agent_lifecycle_error_balanced");
+    断言(字符串.等于(事件顺序, 错误期望), "agent_lifecycle_error_balanced");
     断言(事件数 == 7, "agent_lifecycle_error_count");
     断言(元数据正确, "agent_lifecycle_error_metadata");
     断言(错误类别("工具对话失败: HTTP请求失败 (http://127.0.0.1:40333/v1) operation timed out") == 1, "timeout_port_is_not_http_status");

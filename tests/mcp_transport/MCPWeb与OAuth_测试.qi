@@ -96,19 +96,19 @@
     变量 回调: 字符串 = "https://cb.example.com/ok";
     变量 查: 字符串 = "response_type=code&client_id=" + 客ID + "&redirect_uri=" + Web.百分号编码(回调) + "&scope=mcp&state=s1&code_challenge=" + 挑战码 + "&code_challenge_method=S256";
     变量 页: Web.响应 = Web.处理请求(应用值, Web.创建请求("GET", "/oauth/authorize", 查, ""));
-    变量 标位: 整数 = 字符串::查找(页.主体, `name="csrf_token" value="`);
-    变量 签尾: 字符串 = 字符串::子串从位置(页.主体, 标位 + 25);
-    变量 签值: 字符串 = 字符串::子串(签尾, 0, 字符串::查找(签尾, `"`));
+    变量 标位: 整数 = 字符串.查找(页.主体, `name="csrf_token" value="`);
+    变量 签尾: 字符串 = 字符串.从位置取子串(页.主体, 标位 + 25);
+    变量 签值: 字符串 = 字符串.子串(签尾, 0, 字符串.查找(签尾, `"`));
     变量 随位: 整数 = 页.头部.字节查找("zt_oauth_nonce=");
-    变量 随余: 字符串 = 字符串::子串从位置(页.头部, 随位);
-    变量 随C: 字符串 = 字符串::子串(随余, 0, 随余.字节查找(";"));
+    变量 随余: 字符串 = 字符串.从位置取子串(页.头部, 随位);
+    变量 随C: 字符串 = 字符串.子串(随余, 0, 随余.字节查找(";"));
 
     变量 准响: Web.响应 = Web.处理请求(应用值, Web.创建请求带头部("POST", "/oauth/authorize", "", "Cookie: " + 随C + "\r\nContent-Type: application/x-www-form-urlencoded",
         "client_id=" + 客ID + "&redirect_uri=" + Web.百分号编码(回调) + "&scope=mcp&state=s1&code_challenge=" + 挑战码 + "&code_challenge_method=S256&csrf_token=" + 签值 + "&decision=approve"));
     断言相等整数(准响.状态码, 302, "同意授权重定向");
-    变量 码位: 整数 = 字符串::查找(准响.头部, "code=");
-    变量 码段: 字符串 = 字符串::子串从位置(准响.头部, 码位 + 5);
-    变量 授码: 字符串 = 字符串::子串(码段, 0, 字符串::查找(码段, "&"));
+    变量 码位: 整数 = 字符串.查找(准响.头部, "code=");
+    变量 码段: 字符串 = 字符串.从位置取子串(准响.头部, 码位 + 5);
+    变量 授码: 字符串 = 字符串.子串(码段, 0, 字符串.查找(码段, "&"));
 
     变量 换响: Web.响应 = Web.处理请求(应用值, Web.创建请求带头部("POST", "/oauth/token", "", "Content-Type: application/x-www-form-urlencoded",
         "grant_type=authorization_code&client_id=" + 客ID + "&code=" + 授码 + "&redirect_uri=" + Web.百分号编码(回调) + "&code_verifier=" + 校验码));
