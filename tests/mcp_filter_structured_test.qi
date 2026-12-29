@@ -1,0 +1,122 @@
+// 回归测试：MCP 工具通配符过滤装备、HTTP MCP 404 自动重握手与结构化 JSON 输出自动纠偏
+
+包 主程序
+
+导入 测试::{
+    运行用例, 摘要并退出, 启动假服务带处理, 关闭假服务, 假服务地址,
+    假模型回复, 断言相等整数, 断言包含, 断言不含
+}
+导入 标准库.JSON 作为 J
+导入 标准库.同步 作为 同步
+导入 Harness::{
+    大模型, 开启会话, 创建代理, 关闭代理, 全部工具名JSON,
+    MCP工具名匹配模式, 装备MCP带过滤, 提取结构化JSON, 结构化代理运行
+}
+导入 Harness.MCP客户端::{连接MCP_http, MCP调用工具, 关闭MCP}
+
+函数 测_MCP工具通配符匹配与过滤装备(): 整数 {
+    断言相等整数(如果 MCP工具名匹配模式("get_portfolio", "get_*,list_*") { 1 } 否则 { 0 }, 1, "get_* 应匹配 get_portfolio")
+    断言相等整数(如果 MCP工具名匹配模式("delete_holding", "get_*,list_*") { 1 } 否则 { 0 }, 0, "get_* 不应匹配 delete_holding")
+    断言相等整数(如果 MCP工具名匹配模式("sync_macro_news", "*_news") { 1 } 否则 { 0 }, 1, "*_news 应匹配后缀")
+    断言相等整数(如果 MCP工具名匹配模式("rebalance_holding", "*balance*") { 1 } 否则 { 0 }, 1, "*balance* 应匹配中间子串")
+
+    变量 假MCP = 启动假服务带处理(闭包(路径: 字符串, 请求体: 字符串): 字符串 {
+        如果 请求体.包含(`"method":"initialize"`) {
+            返回 `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26","capabilities":{"tools":{}},"serverInfo":{"name":"demo","version":"1.0"}}}`
+        }
+        如果 请求体.包含(`"method":"tools/list"`) {
+            返回 `{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"get_portfolio","description":"读持仓","inputSchema":{"type":"object"}},{"name":"list_alerts","description":"列预警","inputSchema":{"type":"object"}},{"name":"delete_holding","description":"删持仓","inputSchema":{"type":"object"}},{"name":"rebalance_holding","description":"调仓","inputSchema":{"type":"object"}}]}}`
+        }
+        返回 `{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"ok"}]}}`
+    })
+
+    变量 描: 字符串 = 连接MCP_http(假服务地址(假MCP) + "/mcp")
+    断言相等整数(如果 描.字节数 > 0 { 1 } 否则 { 0 }, 1, "连接假 HTTP MCP 应成功")
+
+    变量 假模 = 启动假服务带处理(闭包(路径: 字符串, 请求体: 字符串): 字符串 {
+        返回 `{"id":"c1","object":"chat.completion","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}`
+    })
+    变量 会话: 整数 = 开启会话(大模型(假服务地址(假模) + "/v1", "k", "m"))
+    变量 代理值 = 创建代理("过滤测试", 会话)
+    代理值 = 装备MCP带过滤(代理值, 描, "get_*,list_*,delete_*", "delete_*,rebalance_*")
+
+    变量 工具清单: 字符串 = 全部工具名JSON(代理值.工具表)
+    断言包含(工具清单, "get_portfolio", "白名单 get_portfolio 应被装备")
+    断言包含(工具清单, "list_alerts", "白名单 list_alerts 应被装备")
+    断言不含(工具清单, "delete_holding", "拒绝模式优先，delete_holding 必须被拦截")
+    断言不含(工具清单, "rebalance_holding", "不在白名单且命中拒绝模式的 rebalance_holding 必须被拦截")
+
+    关闭代理(代理值)
+    关闭MCP(描)
+    关闭假服务(假模)
+    关闭假服务(假MCP)
+    返回 0
+}
+
+函数 测_HTTP_MCP会话失效自动重握手(): 整数 {
+    变量 握手原子: 整数 = 同步.创建原子(0)
+    变量 调用原子: 整数 = 同步.创建原子(0)
+    变量 假MCP = 启动假服务带处理(闭包(路径: 字符串, 请求体: 字符串): 字符串 {
+        如果 请求体.包含(`"method":"initialize"`) {
+            变量 _ = 同步.原子加(握手原子, 1)
+            返回 `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26","capabilities":{"tools":{}},"serverInfo":{"name":"demo","version":"1.0"}}}`
+        }
+        如果 请求体.包含(`"method":"tools/call"`) {
+            变量 次: 整数 = 同步.原子加(调用原子, 1)
+            如果 次 == 1 {
+                返回 `{"jsonrpc":"2.0","id":2,"error":{"code":-32001,"message":"Session not found or terminated"}}`
+            }
+            返回 `{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"reconnected-ok"}]}}`
+        }
+        返回 `{"jsonrpc":"2.0","id":1,"result":{}}`
+    })
+
+    变量 描: 字符串 = 连接MCP_http(假服务地址(假MCP) + "/mcp")
+    变量 结: 字符串 = MCP调用工具(描, "get_portfolio", "{}")
+    断言包含(结, "reconnected-ok", "遇到 -32001 Session not found 后应自动重新握手并重放调用成功")
+    断言相等整数(同步.读原子(握手原子), 2, "应触发第 2 次 initialize 重握手")
+    断言相等整数(同步.读原子(调用原子), 2, "应自动重放第 2 次 tools/call")
+
+    同步.销毁原子(握手原子)
+    同步.销毁原子(调用原子)
+    关闭MCP(描)
+    关闭假服务(假MCP)
+    返回 0
+}
+
+函数 测_结构化JSON提取与自动纠偏(): 整数 {
+    变量 提取1: 字符串 = 提取结构化JSON("这是结果：\n```json\n{\"action\":\"hold\",\"score\":12}\n```")
+    断言包含(提取1, `"action":"hold"`, "应剥离代码块并规范化 JSON")
+
+    变量 轮原子: 整数 = 同步.创建原子(0)
+    变量 假模 = 启动假服务带处理(闭包(路径: 字符串, 请求体: 字符串): 字符串 {
+        变量 轮: 整数 = 同步.原子加(轮原子, 1)
+        如果 轮 == 1 {
+            返回 `{"id":"c1","object":"chat.completion","choices":[{"index":0,"message":{"role":"assistant","content":"抱歉，我先用自然语言解释一下再给结论。"},"finish_reason":"stop"}]}`
+        }
+        返回 "{\"id\":\"c2\",\"object\":\"chat.completion\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"```json\\n{\\\"approved\\\":true,\\\"limit_pct\\\":15}\\n```\"},\"finish_reason\":\"stop\"}]}"
+    })
+
+    变量 会话: 整数 = 开启会话(大模型(假服务地址(假模) + "/v1", "k", "m"))
+    变量 代理值 = 创建代理("结构化测试", 会话)
+    匹配 结构化代理运行(代理值, "把黄金上限设为15%", `{"type":"object","properties":{"approved":{"type":"boolean"},"limit_pct":{"type":"number"}}}`) {
+        成功(正文) => {
+            断言包含(正文, `"approved":true`, "首轮非法 JSON 后应自动纠偏第 2 轮成功解析")
+            断言包含(正文, `"limit_pct":15`, "应保留完整字段值")
+        }
+        失败(错) => { 断言相等整数(0, 1, "自动纠偏后不应失败：" + 错) }
+    }
+    断言相等整数(同步.读原子(轮原子), 2, "应恰好执行 1 次首轮 + 1 次纠偏轮")
+
+    同步.销毁原子(轮原子)
+    关闭代理(代理值)
+    关闭假服务(假模)
+    返回 0
+}
+
+函数 入口() {
+    运行用例("MCP工具通配符匹配与过滤装备", 测_MCP工具通配符匹配与过滤装备)
+    运行用例("HTTP_MCP会话失效自动重握手", 测_HTTP_MCP会话失效自动重握手)
+    运行用例("结构化JSON提取与自动纠偏", 测_结构化JSON提取与自动纠偏)
+    摘要并退出()
+}
