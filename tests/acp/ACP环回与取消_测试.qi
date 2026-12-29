@@ -20,9 +20,9 @@
     请求客户端权限, 请求客户端读文件, 请求客户端写文件,
     请求客户端创建终端, 请求客户端等待终端退出, 请求客户端终端输出, 请求客户端释放终端,
     基于读写函数连接ACP, 关闭ACP客户端, 初始化ACP, 创建ACP会话, 加载ACP会话,
-    切换ACP会话模式, 发送ACP提示, 取消ACP会话,
+    切换ACP会话模式, 设置ACP会话配置, 发送ACP提示, 发送ACP图文提示, 取消ACP会话,
     设置更新回调, 设置权限请求回调, 设置读文件回调, 设置写文件回调, 设置终端回调,
-    构造权限选中结果, 读取收集的更新JSON, 清空收集的更新, 包装ACP为工具
+    构造权限选中结果, 选择ACP权限选项, 构造ACP图文块JSON, 读取收集的更新JSON, 清空收集的更新, 包装ACP为工具
 };
 导入 Harness.ACP客户端::{基于标准输入输出连接ACP, 客户端有效};
 
@@ -215,8 +215,20 @@
 }
 
 函数 测_标准输入输出子进程连接() : 整数 {
-    // 使用 POSIX /bin/sh 模拟外部 ACP Agent 子进程，直接覆盖 基于标准输入输出连接ACP 全链路
-    变量 脚本: 字符串 = `while IFS= read -r line; do case "$line" in *"\"initialize\""*) printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"agentCapabilities":{"loadSession":false},"agentInfo":{"name":"sh-acp","version":"0.1.0"},"authMethods":[]}}' ;; *"\"session/new\""*) printf '%s\n' '{"jsonrpc":"2.0","id":2,"result":{"sessionId":"sess_sh_1"}}' ;; *"\"session/prompt\""*) printf '%s\n' '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_sh_1","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"来自子进程ACP"}}}}' ; printf '%s\n' '{"jsonrpc":"2.0","id":3,"result":{"stopReason":"end_turn"}}' ;; esac; done`;
+    // 1. 权限选项自动挑选助手 + 多模态图文块构造助手
+    变量 权参: 字符串 = `{"options":[{"optionId":"allow","kind":"allow_once"},{"optionId":"deny","kind":"reject_once"}]}`;
+    断言包含(选择ACP权限选项(权参, 1), `"optionId":"allow"`, "允许分支自动匹配 allow_once");
+    断言包含(选择ACP权限选项(权参, 0), `"optionId":"deny"`, "拒绝分支自动匹配 reject_once");
+    断言包含(选择ACP权限选项(`{"options":[]}`, 1), `"outcome":"cancelled"`, "无可选分支时回落 cancelled");
+
+    变量 图文JSON: 字符串 = 构造ACP图文块JSON("分析截图", `["data:image/png;base64,iVBORw0KGgoAAAANSUhEUg=="]`);
+    断言包含(图文JSON, `"type":"image"`, "图文块包含 image");
+    断言包含(图文JSON, `"mimeType":"image/png"`, "图文块正确提取 MIME 类型");
+    断言包含(图文JSON, `"data":"iVBORw0KGgoAAAANSUhEUg=="`, "图文块保留纯 Base64 字节");
+    断言包含(图文JSON, `"text":"分析截图"`, "图文块包含末尾文本");
+
+    // 2. 使用 POSIX /bin/sh 模拟外部 ACP Agent 子进程，覆盖 stdio 连接、set_config_option 与图文提示全链路
+    变量 脚本: 字符串 = `while IFS= read -r line; do case "$line" in *"\"initialize\""*) printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"agentCapabilities":{"loadSession":false},"agentInfo":{"name":"sh-acp","version":"0.1.0"},"authMethods":[]}}' ;; *"\"session/new\""*) printf '%s\n' '{"jsonrpc":"2.0","id":2,"result":{"sessionId":"sess_sh_1"}}' ;; *"\"session/set_config_option\""*) printf '%s\n' '{"jsonrpc":"2.0","id":3,"result":{"configOptions":[{"id":"model","currentValue":"gemini-helium"}]}}' ;; *"\"session/prompt\""*) printf '%s\n' '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_sh_1","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"来自子进程ACP"}}}}' ; printf '%s\n' '{"jsonrpc":"2.0","id":4,"result":{"stopReason":"end_turn"}}' ;; esac; done`;
     变量 参数数组: 整数 = J.创建数组();
     J.数组添加字符串(参数数组, "-c");
     J.数组添加字符串(参数数组, 脚本);
@@ -237,8 +249,13 @@
     }
     断言相等(会话ID, "sess_sh_1", "子进程返回 sessionId");
 
-    变量 提果: ACP提示结果 = 发送ACP提示(客户端, 会话ID, "你好");
-    断言相等整数(提果.成功标志, 1, "子进程 session/prompt 成功");
+    匹配 设置ACP会话配置(客户端, 会话ID, "model", "gemini-helium") {
+        成功(配文) => { 断言包含(配文, "gemini-helium", "session/set_config_option 返回新配置"); }
+        失败(e) => { 断言为真(假, "设置会话配置失败: " + e); }
+    }
+
+    变量 提果: ACP提示结果 = 发送ACP图文提示(客户端, 会话ID, "你好", `["data:image/jpeg;base64,/9j/4AAQ"]`);
+    断言相等整数(提果.成功标志, 1, "子进程图文 session/prompt 成功");
     断言相等(提果.停止原因, "end_turn", "子进程返回 end_turn");
     断言相等(提果.完整文本, "来自子进程ACP", "子进程流式更新聚合正确");
 

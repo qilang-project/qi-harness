@@ -1,9 +1,9 @@
 ---
 name: qi-harness
-description: Build production LLM agents in the Qi (奇语) programming language using qi-harness v2.2.0+ — observable, retryable, cancellable, panic-isolated, and evaluable agent framework. Supports OpenAI/Anthropic/Gemini native protocols, Anthropic dual-breakpoint prompt caching with split static/dynamic system prompts (`配置动态系统提示`/`配置时间感知`), hierarchical cancellation tokens (`设置取消令牌`/`标准库.取消`), tool crash isolation (`tool_panic`), production guardrails (`启用生产护栏`: micro-compaction, output spill-to-disk, stuck detection, graceful max-step summary), L1-L3 autonomy & approval audit, concurrent subagent fan-out, streaming cancel & in-flight steer, acceptance sensors, multi-model failover routing, graph checkpoints/HITL, vector/graph RAG, MCP client/server, ACP (Agent Client Protocol) server/client, and OTLP tracing. Requires the qi-lang skill for base syntax.
+description: Build production LLM agents in the Qi (奇语) programming language using qi-harness v2.2.1+ — observable, retryable, cancellable, panic-isolated, and evaluable agent framework. Supports OpenAI/Anthropic/Gemini native protocols, Anthropic dual-breakpoint prompt caching with split static/dynamic system prompts (`配置动态系统提示`/`配置时间感知`), hierarchical cancellation tokens (`设置取消令牌`/`标准库.取消`), tool crash isolation (`tool_panic`), production guardrails (`启用生产护栏`: micro-compaction, output spill-to-disk, stuck detection, graceful max-step summary), L1-L3 autonomy & approval audit, concurrent subagent fan-out, streaming cancel & in-flight steer, acceptance sensors, multi-model failover routing, graph checkpoints/HITL, vector/graph RAG, MCP client/server, ACP (Agent Client Protocol) server/client, and OTLP tracing. Requires the qi-lang skill for base syntax.
 metadata:
   author: qilang
-  version: "2.2.0"
+  version: "2.2.1"
 ---
 
 # qi-harness — Qi 语言 LLM Agent 框架
@@ -581,17 +581,20 @@ qi run cmd/qi-harness.qi -- acp --name my-agent --db /tmp/sessions.db
 
 ```qi
 导入 Harness.ACP::{
-    基于标准输入输出连接ACP, 初始化ACP, 创建ACP会话, 发送ACP提示, 取消ACP会话,
-    构造权限选中结果, 包装ACP为工具, 关闭ACP客户端
+    基于标准输入输出连接ACP, 初始化ACP, 创建ACP会话, 设置ACP会话配置,
+    发送ACP提示, 发送ACP图文提示, 取消ACP会话,
+    选择ACP权限选项, 构造ACP图文块JSON, 包装ACP为工具, 关闭ACP客户端
 };
 
-变量 客户端 = 基于标准输入输出连接ACP("my-acp-agent", "[]")
-    .权限回调(闭包(参: 字符串): 字符串 => 构造权限选中结果("allow_once"))
+变量 客户端 = 基于标准输入输出连接ACP("agy", `["acp"]`)
+    .权限回调(闭包(参: 字符串): 字符串 => 选择ACP权限选项(参, 1))
     .更新回调(闭包(类型: 字符串, 载荷: 字符串): 整数 => 1);
 变量 初果 = 初始化ACP(客户端);
 匹配 创建ACP会话(客户端, "/work/repo", "[]") {
     成功(会话ID) => {
+        变量 _ = 设置ACP会话配置(客户端, 会话ID, "model", "gemini-helium");
         变量 果 = 发送ACP提示(客户端, 会话ID, "检查项目结构");
+        // 多模态图文提示：发送ACP图文提示(客户端, 会话ID, "识别图片", `["data:image/png;base64,..."]`)
         // 也可通过 包装ACP为工具(客户端, "remote_coder", "外部 ACP 编码代理", "/work/repo")
         // 直接把任意外部 ACP Agent 挂进 Harness.代理 作为子代理工具调用！
     }

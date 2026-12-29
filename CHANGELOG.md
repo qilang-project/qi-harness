@@ -4,6 +4,14 @@ All notable changes to qi-harness are recorded here. The project follows semanti
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-29
+
+### Added
+- **ACP 客户端实战便捷原语**（`Harness.ACP` / `src/acp/ACP客户端.qi`）：
+  - `设置ACP会话配置(客户端, 会话ID, 配置ID, 配置值)` 及链式方法 `.设置配置(...)`：原生封装 `session/set_config_option`，支持在热会话上动态切换 `model` / `thought_level` / `mode` 等配置项。
+  - `构造ACP图文块JSON(提示文本, 图片DataURI组JSON)`、`发送ACP图文提示(...)` 及链式方法 `.图文提示(...)`：将标准浏览器 Data URI 图片数组直接构造为 ACP `image` + `text` 多模态 `ContentBlock[]`。
+  - `选择ACP权限选项(参数JSON, 是否允许)`：从 `session/request_permission` 的 `options[]` 自动挑选 `allow_once` / `reject_once` 对应 `optionId`，未匹配时安全回落 `cancelled`。
+
 ## [2.2.0] - 2026-12-29
 
 ### Added
